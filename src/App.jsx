@@ -843,12 +843,51 @@ function MapSection() {
 }
 function Gallery({ openPhoto }) {
   const [paused, setPaused] = useState(false);
-  const reduced = useRef(false);
-  useEffect(() => {
-    reduced.current = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-  }, []);
+  const track = useRef(null);
+  const drag = useRef(null);
+  const suppressClick = useRef(false);
+
+  const startDrag = (event) => {
+    if (event.pointerType !== "mouse" || event.button !== 0) return;
+    suppressClick.current = false;
+    drag.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      scrollLeft: event.currentTarget.scrollLeft,
+    };
+  };
+
+  const moveDrag = (event) => {
+    const gesture = drag.current;
+    const shell = event.currentTarget;
+    if (gesture?.pointerId !== event.pointerId) return;
+    const distance = event.clientX - gesture.startX;
+    if (!suppressClick.current) {
+      if (Math.abs(distance) < 6) return;
+      suppressClick.current = true;
+      shell.setPointerCapture(event.pointerId);
+      shell.dataset.dragging = "true";
+      gesture.animation = track.current.getAnimations().find(
+        (animation) => animation.animationName === "kyrgyz-gallery-flow",
+      );
+      gesture.startTime = gesture.animation?.currentTime ?? 0;
+      gesture.duration = gesture.animation?.effect.getTiming().duration;
+      gesture.loopWidth = track.current.firstElementChild.getBoundingClientRect().width;
+    }
+    if (gesture.animation && gesture.duration > 0 && gesture.loopWidth > 0) {
+      const time = gesture.startTime - (distance / gesture.loopWidth) * gesture.duration;
+      gesture.animation.currentTime =
+        ((time % gesture.duration) + gesture.duration) % gesture.duration;
+    } else {
+      shell.scrollLeft = gesture.scrollLeft - distance;
+    }
+  };
+
+  const endDrag = (event) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    delete event.currentTarget.dataset.dragging;
+  };
   const renderSet = (duplicate = false) => (
     <div
       className="gallery-marquee-set"
@@ -888,29 +927,28 @@ function Gallery({ openPhoto }) {
               <em>at Kyrgyzstan.</em>
             </>
           }
-          desc="The landscapes, stays and shared moments that give each journey its character."
-          action={
-            <a
-              className="text-link"
-              href="https://kyrgyzest.com/gallery/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Original gallery <I name="arrow-right-line" />
-            </a>
-          }
+        
         />
       </div>
       <div
         className="gallery-marquee-shell"
-        onMouseEnter={() => setPaused(true)}
-        onMouseLeave={() => setPaused(false)}
-        onFocusCapture={() => setPaused(true)}
-        onBlurCapture={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+        onPointerDown={startDrag}
+        onPointerMove={moveDrag}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onLostPointerCapture={endDrag}
+        onPointerLeave={(event) => {
+          if (!suppressClick.current) endDrag(event);
+        }}
+        onDragStart={(event) => event.preventDefault()}
+        onClickCapture={(event) => {
+          if (!suppressClick.current || event.detail === 0) return;
+          suppressClick.current = false;
+          event.stopPropagation();
         }}
       >
         <div
+          ref={track}
           className={`gallery-marquee-track ${paused ? "is-paused" : ""}`}
           aria-label="A continuous carousel of Kyrgyzest travel photography"
         >
@@ -919,9 +957,9 @@ function Gallery({ openPhoto }) {
         </div>
       </div>
       <div className="gallery-footnote max-container">
-        <span>
+        {/* <span>
           <I name="image-line" /> REAL MOMENTS FROM KYRGYZEST
-        </span>
+        </span> */}
         <button
           type="button"
           onClick={() => setPaused((v) => !v)}
@@ -977,10 +1015,13 @@ function reviewExcerpt(text, maxLength = 180) {
 function Reviews() {
   const [active, setActive] = useState("site");
   const [instance, setInstance] = useState(null);
-  const [expandedReview, setExpandedReview] = useState(null);
+  const [selectedReview, setSelectedReview] = useState(null);
+  const reviewDialog = useRef(null);
   useEffect(() => {
-    instance?.update();
-  }, [expandedReview, instance]);
+    if (selectedReview && !reviewDialog.current.open) {
+      reviewDialog.current.showModal();
+    }
+  }, [selectedReview]);
   const handleTabs = (event, idx) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -1087,49 +1128,17 @@ function Reviews() {
                         <span className="review-topic">
                           KYRGYZEST GUEST REVIEW
                         </span>
-                        <div
-                          className={`review-preview ${
-                            expandedReview === r.name ? "is-hidden" : ""
-                          }`}
-                          aria-hidden={expandedReview === r.name}
-                        >
+                        <div className="review-preview">
                           <span>{reviewExcerpt(r.text)}</span>
-                        </div>
-                        <div
-                          id={`review-full-${i}`}
-                          className={`review-full-text ${
-                            expandedReview === r.name ? "is-expanded" : ""
-                          }`}
-                          aria-hidden={expandedReview !== r.name}
-                          tabIndex={expandedReview === r.name ? 0 : -1}
-                          role="region"
-                          aria-label={`Full review by ${r.name}`}
-                        >
-                          <div className="review-full-text-inner">
-                            <p>{r.text}</p>
-                          </div>
                         </div>
                         <button
                           type="button"
                           className="review-expand-button"
-                          aria-expanded={expandedReview === r.name}
-                          aria-controls={`review-full-${i}`}
-                          onClick={() =>
-                            setExpandedReview((current) =>
-                              current === r.name ? null : r.name,
-                            )
-                          }
+                          aria-haspopup="dialog"
+                          aria-controls="review-dialog"
+                          onClick={() => setSelectedReview({ ...r })}
                         >
-                          {expandedReview === r.name
-                            ? "Show less"
-                            : "Read full review"}
-                          <I
-                            name={
-                              expandedReview === r.name
-                                ? "arrow-up-s-line"
-                                : "arrow-down-s-line"
-                            }
-                          />
+                          Read full review <I name="arrow-right-line" />
                         </button>
                         <div className="review-source">
                      
@@ -1247,6 +1256,46 @@ function Reviews() {
           )}
         </div>
       </div>
+      <dialog
+        ref={reviewDialog}
+        id="review-dialog"
+        className="review-dialog"
+        aria-labelledby="review-dialog-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="review-dialog-content">
+          <header className="review-dialog-header">
+            <div className="review-person">
+              {selectedReview && (
+                <ImageWithFallback
+                  src={selectedReview.photo}
+                  className="review-person-photo"
+                  alt={`Photo from ${selectedReview.name}'s Kyrgyzest journey`}
+                  loading="eager"
+                />
+              )}
+              <div className="review-person-copy">
+                <span className="review-dialog-label">Kyrgyzest guest review</span>
+                <h3 id="review-dialog-title">{selectedReview?.name}</h3>
+                <p>{selectedReview?.place}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="review-dialog-close"
+              aria-label="Close review"
+              onClick={() => reviewDialog.current.close()}
+            >
+              <I name="close-line" />
+            </button>
+          </header>
+          <blockquote className="review-dialog-quote" tabIndex={0}>
+            {selectedReview?.text}
+          </blockquote>
+        </div>
+      </dialog>
     </section>
   );
 }
