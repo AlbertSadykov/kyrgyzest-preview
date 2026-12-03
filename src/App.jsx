@@ -415,7 +415,7 @@ function IntroBridge({ openBooking }) {
         <div
           className="intro-image-side"
           data-aos="fade-up"
-          data-aos-delay="90"
+          data-aos-delay="100"
         >
           <div className="intro-photo">
             <ImageWithFallback
@@ -436,7 +436,7 @@ function IntroBridge({ openBooking }) {
     </section>
   );
 }
-function Tours() {
+function Tours({ openBooking }) {
   const prev = useRef(null),
     next = useRef(null);
   const [swiper, setSwiper] = useState(null);
@@ -455,7 +455,6 @@ function Tours() {
           title="Find your journey."
           action={
             <div className="tour-carousel-controls">
-              <span>Swipe or drag</span>
               <div className="carousel-arrows">
                 <button ref={prev} aria-label="Previous tour">
                   <I name="arrow-left-line" />
@@ -469,6 +468,7 @@ function Tours() {
         />
         <Swiper
           className="tours-swiper"
+          data-aos="fade-up"
           modules={[Navigation]}
           slidesPerView={1.08}
           spaceBetween={18}
@@ -495,27 +495,20 @@ function Tours() {
                     className="tour-image"
                     alt={tour.title}
                   />
-                  <div className="tour-image-top">
-                    <span className="tour-pill">
-                      <I name="time-line" /> {tour.days}
-                    </span>
-                    <span className="tour-year">{tour.season}</span>
-                  </div>
-                  <div className="tour-photo-bottom">
-                    <span className="tour-round-arrow">
-                      <I name="arrow-right-up-line" />
-                    </span>
-                  </div>
                 </div>
                 <div className="tour-info">
+                  <div className="tour-meta">
+                    <span>{tour.days}</span>
+                    <span>{tour.season}</span>
+                  </div>
                   <h3>{tour.title}</h3>
+                  <I className="tour-info-arrow" name="arrow-right-up-line" />
                 </div>
               </a>
             </SwiperSlide>
           ))}
         </Swiper>
-        <div className="tours-footer">
-          <div className="signature-line" />
+        <div className="tours-footer" data-aos="fade-up">
           <a
             className="text-link"
             target="_blank"
@@ -524,6 +517,20 @@ function Tours() {
           >
             Explore all tours <I name="arrow-right-line" />
           </a>
+        </div>
+        <div className="tours-custom" data-aos="fade-up">
+          <img
+            className="tours-custom-photo"
+            src={asset("kyrgyzest-yurt-camp-dusk.png")}
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <div className="tours-custom-copy">
+            <h3>Prefer a private tour?</h3>
+            <p>Tell us when you’re coming and how you like to travel.</p>
+            <Button onClick={openBooking}>Plan a private trip</Button>
+          </div>
         </div>
       </div>
     </section>
@@ -593,7 +600,7 @@ function Destinations() {
           {destinations.map((d, i) => (
             <a
               data-aos="fade-up"
-              data-aos-delay={Math.min(i * 80, 240)}
+              data-aos-delay={Math.min((i % 3) * 50, 100)}
               key={d.name}
               href={d.href}
               target="_blank"
@@ -927,11 +934,21 @@ function Gallery({ openPhoto }) {
               <em>at Kyrgyzstan.</em>
             </>
           }
-        
+          action={
+            <button
+              className="gallery-pause"
+              type="button"
+              onClick={() => setPaused((v) => !v)}
+            >
+              <I name={paused ? "play-line" : "pause-line"} />
+              {paused ? "Resume gallery" : "Pause gallery"}
+            </button>
+          }
         />
       </div>
       <div
         className="gallery-marquee-shell"
+        data-aos="fade-up"
         onPointerDown={startDrag}
         onPointerMove={moveDrag}
         onPointerUp={endDrag}
@@ -955,19 +972,6 @@ function Gallery({ openPhoto }) {
           {renderSet(false)}
           {renderSet(true)}
         </div>
-      </div>
-      <div className="gallery-footnote max-container">
-        {/* <span>
-          <I name="image-line" /> REAL MOMENTS FROM KYRGYZEST
-        </span> */}
-        <button
-          type="button"
-          onClick={() => setPaused((v) => !v)}
-          aria-label={paused ? "Resume gallery" : "Pause gallery"}
-        >
-          <I name={paused ? "play-line" : "pause-line"} />{" "}
-          {paused ? "Resume gallery" : "Pause gallery"}
-        </button>
       </div>
     </section>
   );
@@ -1045,7 +1049,7 @@ function Reviews() {
       </div>
       <div className="review-ornament-pattern" aria-hidden="true" />
       <div className="max-container">
-        <div className="review-platform-heading">
+        <div className="review-platform-heading" data-aos="fade-up">
           <div>
             <Eyebrow light>TESTIMONIALS</Eyebrow>
             <h2>
@@ -1066,7 +1070,7 @@ function Reviews() {
           key={active}
         >
           {active === "site" && (
-            <div className="reviews-v10">
+            <div className="reviews-v10" data-aos="fade-up">
               <div className="reviews-v10-intro">
               
                 <div className="review-nav carousel-arrows">
@@ -1377,7 +1381,7 @@ function Blog() {
             <article
               className="journal-post"
               data-aos="fade-up"
-              data-aos-delay={i * 85}
+              data-aos-delay={Math.min(i * 50, 100)}
               key={post.id}
             >
               <a
@@ -1445,7 +1449,7 @@ function Faq() {
             <I name="arrow-right-up-line" />
           </a>
         </div>
-        <div className="faq-accordion">
+        <div className="faq-accordion" data-aos="fade-up">
           {faqs.map((f, i) => (
             <div key={f.q} className={`faq-item ${open === i ? "open" : ""}`}>
               <button
@@ -1542,7 +1546,7 @@ function Footer() {
   return (
     <footer className="footer footer-v6">
       <div className="max-container">
-        <div className="footer-hero">
+        <div className="footer-hero" data-aos="fade-up">
           <div className="footer-hero-copy">
             <span className="footer-kicker">
               <I name="sun-line" /> MADE IN KYRGYZSTAN, SHARED WITH CARE
@@ -1572,7 +1576,7 @@ function Footer() {
             <I name="arrow-right-up-line" />
           </a>
         </div>
-        <div className="footer-main">
+        <div className="footer-main" data-aos="fade-up">
           <div className="footer-brand">
             <img
               src={ORIGINAL}
@@ -1682,19 +1686,12 @@ function BookingModal({ open, onClose }) {
     notes: "",
   });
   const [error, setError] = useState("");
+  const dialogRef = useRef(null);
   useEffect(() => {
-    if (!open) return;
-    const cb = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", cb);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", cb);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
-  if (!open) return null;
+    const dialog = dialogRef.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
   const change = (e) =>
     setState((v) => ({ ...v, [e.target.name]: e.target.value }));
   const send = (e) => {
@@ -1720,104 +1717,108 @@ function BookingModal({ open, onClose }) {
     );
   };
   return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="booking-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Plan your Kyrgyzest tour"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="modal-top">
-          <div>
-            <span className="small-label">PLAN YOUR JOURNEY</span>
-            <h2>Where to next?</h2>
-            <p>
-              Tell us what you have in mind. Your message will open in WhatsApp.
-            </p>
-          </div>
-          <button aria-label="Close dialog" onClick={onClose}>
-            <I name="close-line" />
-          </button>
+    <dialog
+      ref={dialogRef}
+      className="booking-modal"
+      aria-labelledby="booking-modal-title"
+      onClose={onClose}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          event.currentTarget.close();
+        }
+      }}
+    >
+      <div className="modal-top">
+        <div>
+          <span className="small-label">PLAN YOUR JOURNEY</span>
+          <h2 id="booking-modal-title">Where to next?</h2>
+          <p>
+            Tell us what you have in mind. Your message will open in WhatsApp.
+          </p>
         </div>
-        <form onSubmit={send}>
-          <div className="form-grid">
-            <label className="form-field full">
-              Which experience?
-              <select name="tour" value={state.tour} onChange={change}>
-                <option value="">Help me choose</option>
-                {tours.map((t) => (
-                  <option key={t.id}>{t.title}</option>
-                ))}
-              </select>
-            </label>
-            <label className="form-field">
-              Preferred date
-              <input
-                name="date"
-                value={state.date}
-                onChange={change}
-                type="date"
-              />
-            </label>
-            <label className="form-field">
-              Travellers
-              <select name="guests" value={state.guests} onChange={change}>
-                {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
-                  <option key={n} value={n}>
-                    {n} {n === 1 ? "traveller" : "travellers"}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="form-field">
-              Your name *
-              <input
-                placeholder="Full name"
-                name="name"
-                value={state.name}
-                onChange={change}
-                required
-              />
-            </label>
-            <label className="form-field">
-              Email address *
-              <input
-                placeholder="you@example.com"
-                name="email"
-                type="email"
-                value={state.email}
-                onChange={change}
-                required
-              />
-            </label>
-            <label className="form-field full">
-              Anything else?{" "}
-              <textarea
-                placeholder="Dates, preferences, special requests..."
-                rows={3}
-                value={state.notes}
-                name="notes"
-                onChange={change}
-              />
-            </label>
-          </div>
-          {error && (
-            <p className="form-error" role="alert">
-              {error}
-            </p>
-          )}
-          <div className="modal-foot">
-            <span>
-              <I name="lock-line" /> No payment required. This is an enquiry.
-            </span>
-            <Button type="submit" icon="whatsapp-line">
-              Send via WhatsApp
-            </Button>
-          </div>
-        </form>
+        <button type="button" aria-label="Close dialog" onClick={() => dialogRef.current.close()}>
+          <I name="close-line" />
+        </button>
       </div>
-    </div>
+      <form onSubmit={send}>
+        <div className="form-grid">
+          <label className="form-field full">
+            Which experience?
+            <select name="tour" value={state.tour} onChange={change}>
+              <option value="">Help me choose</option>
+              {tours.map((t) => (
+                <option key={t.id}>{t.title}</option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            Preferred date
+            <input
+              name="date"
+              value={state.date}
+              onChange={change}
+              type="date"
+            />
+          </label>
+          <label className="form-field">
+            Travellers
+            <select name="guests" value={state.guests} onChange={change}>
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((n) => (
+                <option key={n} value={n}>
+                  {n} {n === 1 ? "traveller" : "travellers"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="form-field">
+            Your name *
+            <input
+              placeholder="Full name"
+              name="name"
+              value={state.name}
+              onChange={change}
+              required
+            />
+          </label>
+          <label className="form-field">
+            Email address *
+            <input
+              placeholder="you@example.com"
+              name="email"
+              type="email"
+              value={state.email}
+              onChange={change}
+              required
+            />
+          </label>
+          <label className="form-field full">
+            Anything else?{" "}
+            <textarea
+              placeholder="Dates, preferences, special requests..."
+              rows={3}
+              value={state.notes}
+              name="notes"
+              onChange={change}
+            />
+          </label>
+        </div>
+        {error && (
+          <p className="form-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="modal-foot">
+          <span>
+            <I name="lock-line" /> No payment required. This is an enquiry.
+          </span>
+          <Button type="submit" icon="whatsapp-line">
+            Send via WhatsApp
+          </Button>
+        </div>
+      </form>
+    </dialog>
   );
 }
 function Lightbox({ item, onClose, prev, next }) {
@@ -1920,11 +1921,11 @@ function MinimalHomepage({ openBooking }) {
         </section>
 
         <section id="minimal-journeys" className="minimal-journeys">
-          <div className="minimal-section-intro">
+          <div className="minimal-section-intro" data-aos="fade-up">
             <p className="minimal-eyebrow">A few ways to explore</p>
             <h2>Choose your journey.</h2>
           </div>
-          <div className="minimal-journey-grid">
+          <div className="minimal-journey-grid" data-aos="fade-up">
             {journeys.map((tour, index) => (
               <a className="minimal-journey-card" href={tour.href} key={tour.id}>
                 <div className="minimal-journey-image">
@@ -1961,7 +1962,7 @@ function MinimalHomepage({ openBooking }) {
               alt="Jamilia, founder of Kyrgyzest"
             />
           </div>
-          <div className="minimal-about-copy">
+          <div className="minimal-about-copy" data-aos="fade-up">
             <p className="minimal-eyebrow">A local welcome</p>
             <h2>Not just a place to visit. A place to belong.</h2>
             <p>
@@ -1980,7 +1981,7 @@ function MinimalHomepage({ openBooking }) {
           </div>
         </section>
 
-        <section id="minimal-contact" className="minimal-contact">
+        <section id="minimal-contact" className="minimal-contact" data-aos="fade-up">
           <p className="minimal-eyebrow">Your journey starts here</p>
           <h2>Let’s make it yours.</h2>
           <button type="button" className="minimal-primary-link" onClick={openBooking}>
@@ -2008,17 +2009,21 @@ export default function App() {
   const minimal = new URLSearchParams(window.location.search).get("v") === "2";
   useEffect(() => {
     AOS.init({
-      duration: 1050,
-      offset: 35,
+      duration: 750,
+      offset: 12,
       once: true,
       mirror: false,
       easing: "ease-out-cubic",
       anchorPlacement: "top-bottom",
-      disable: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      throttleDelay: 32,
     });
     const refresh = () => AOS.refresh();
+    const main = document.querySelector("main");
+    const observer = new ResizeObserver(refresh);
+    if (main) observer.observe(main);
     window.addEventListener("load", refresh, { once: true });
     return () => {
+      observer.disconnect();
       window.removeEventListener("load", refresh);
     };
   }, []);
@@ -2052,7 +2057,7 @@ export default function App() {
           <Header openBooking={openBooking} />
           <main>
             <VideoHero />
-            <Tours />
+            <Tours openBooking={openBooking} />
             <Why />
             <Destinations />
             <Gallery openPhoto={setPhoto} />

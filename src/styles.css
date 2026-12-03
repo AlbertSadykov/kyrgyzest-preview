@@ -802,7 +802,6 @@ img {
   font-size: 12px;
   padding: 20px;
 }
-.modal-backdrop,
 .lightbox {
   position: fixed;
   inset: 0;
@@ -815,10 +814,13 @@ img {
   padding: 20px;
 }
 .booking-modal {
-  width: min(690px, 100%);
-  max-height: calc(100vh - 40px);
+  width: min(690px, calc(100% - 28px));
+  max-height: calc(100dvh - 28px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: #fff;
+  color: var(--ink);
+  border: 0;
   border-radius: 26px;
   box-shadow: 0 30px 100px #0005;
   padding: 33px;
@@ -860,7 +862,7 @@ img {
   display: flex;
   flex-direction: column;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   gap: 8px;
   color: #303535;
 }
@@ -1141,7 +1143,6 @@ img {
   }
   .booking-modal {
     padding: 23px;
-    max-height: 95vh;
   }
   .modal-top h2 {
     font-size: 29px;
@@ -2668,39 +2669,41 @@ html,body,button,input,textarea,select { font-family: var(--body); }
   color: var(--ink);
   box-shadow: 0 24px 85px #23161155;
   overflow: hidden;
+}
+:is(.review-dialog, .booking-modal) {
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 200ms ease, transform 200ms ease,
     display 200ms allow-discrete, overlay 200ms allow-discrete;
 }
-.review-dialog[open] {
+:is(.review-dialog, .booking-modal)[open] {
   opacity: 1;
   transform: translateY(0);
 }
-.review-dialog::backdrop {
+:is(.review-dialog, .booking-modal)::backdrop {
   background: transparent;
   transition: background-color 200ms ease, display 200ms allow-discrete,
     overlay 200ms allow-discrete;
 }
-.review-dialog[open]::backdrop {
+:is(.review-dialog, .booking-modal)[open]::backdrop {
   background-color: #231611bb;
 }
 @starting-style {
-  .review-dialog[open] {
+  :is(.review-dialog, .booking-modal)[open] {
     opacity: 0;
     transform: translateY(8px);
   }
-  .review-dialog[open]::backdrop {
+  :is(.review-dialog, .booking-modal)[open]::backdrop {
     background-color: transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .review-dialog,
-  .review-dialog::backdrop {
+  :is(.review-dialog, .booking-modal),
+  :is(.review-dialog, .booking-modal)::backdrop {
     transition: none;
   }
 }
-html:has(.review-dialog[open]) {
+html:has(:is(.review-dialog, .booking-modal)[open]) {
   overflow: hidden;
 }
 .review-dialog-content {
