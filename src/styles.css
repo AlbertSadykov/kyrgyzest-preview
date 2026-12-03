@@ -159,6 +159,13 @@ img {
   justify-content: space-between;
   align-items: center;
 }
+.brand-logo {
+  display: block;
+  max-width: 100%;
+}
+.brand-logo-white image {
+  filter: brightness(0) invert(1);
+}
 .header-logo {
   flex: none;
   display: flex;
@@ -726,7 +733,7 @@ img {
   gap: 80px;
   padding-bottom: 77px;
 }
-.footer-brand img {
+.footer-brand .brand-logo {
   width: 260px;
   height: 82px;
   object-fit: contain;
@@ -1135,7 +1142,7 @@ img {
   .footer-main {
     padding-bottom: 38px;
   }
-  .footer-brand img {
+  .footer-brand .brand-logo {
     width: 220px;
   }
   .footer {
@@ -1186,7 +1193,7 @@ img {
 .footer {
   color: #2c302b;
 }
-.footer-brand img {
+.footer-brand .brand-logo {
   background: transparent;
   border-radius: 0;
   padding: 0;
@@ -1230,7 +1237,7 @@ img {
 .header-inner{height:76px;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;padding:0 12px;transition:background .4s,border-radius .4s,box-shadow .4s,height .4s,padding .4s}
 .is-scrolled .header-inner{height:70px;background:rgba(255,255,255,.95);border:1px solid rgba(255,255,255,.88);border-radius:20px;padding-inline:24px;box-shadow:0 14px 45px rgba(16,30,25,.1);backdrop-filter:blur(22px)}
 .header-logo{width:244px;height:64px;flex-shrink:0}
-.header-logo img{object-fit:contain;object-position:left center;width:100%;height:100%}
+.header-logo .brand-logo{object-fit:contain;object-position:left center;width:100%;height:100%}
 .desktop-nav{gap:clamp(13px,1.8vw,28px);margin-right:30px}
 .desktop-nav a{font-family:var(--heading);font-size:14px;font-weight:700;letter-spacing:.008em;color:#28302c}
 .header-chat{background:rgba(255,255,255,.57);width:45px;height:45px;font-size:22px}
@@ -1287,7 +1294,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
 .site-header.is-scrolled{padding:10px 0 0}
 .site-header.is-scrolled .header-inner{border-color:rgba(255,255,255,.15)}
 .site-header .header-logo{width:244px;height:60px;flex-shrink:0}
-.site-header .header-logo img{object-fit:contain;transition:filter .35s}
+.site-header .header-logo .brand-logo{object-fit:contain;transition:filter .35s}
 .site-header .desktop-nav{gap:clamp(13px,1.65vw,24px);margin-right:22px}
 .site-header .desktop-nav a{letter-spacing:.005em;transition:color .3s ease}
 .site-header .header-chat,.site-header .mobile-toggle{transition:background .3s ease}
@@ -1449,7 +1456,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
   .site-header,
   .site-header.is-scrolled { padding-bottom: 8px; }
 }
-.site-header .header-logo img{outline:0!important;box-shadow:none!important;background:transparent!important}
+.site-header .header-logo .brand-logo{outline:0!important;box-shadow:none!important;background:transparent!important}
 .site-header .header-logo{border:0!important;outline:0!important;background:none!important;box-shadow:none!important}
 .hero h1{letter-spacing:-.061em}
 .hero h1 em{font-weight:400;color:var(--text-on-dark)}
@@ -1612,7 +1619,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
 .journal-post-info p{font-size:14px;line-height:1.72;color:var(--muted);max-width:420px}
 .journal-post-link{margin-top:22px;display:inline-flex;align-items:center;gap:13px;font-size:13px;font-weight:750;color:#60412f;transition:gap .3s ease}
 .journal-post-link:hover{gap:20px}
-.footer .footer-brand img{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;width:min(280px,100%);height:auto;object-fit:contain;object-position:left center}
+.footer .footer-brand .brand-logo{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;width:min(280px,100%);height:auto;object-fit:contain;object-position:left center}
 .footer-payments{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-left:auto}
 .footer-payments-note{font-size:9px;letter-spacing:.08em;white-space:nowrap;color:#777c72;font-weight:800}
 .footer-bottom{gap:18px;flex-wrap:wrap}
@@ -1704,7 +1711,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
-.site-header .header-logo img {
+.site-header .header-logo .brand-logo {
   filter: none !important;
 }
 .site-header .desktop-nav a {
@@ -1789,7 +1796,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
   gap: clamp(44px, 7vw, 120px);
   padding: 70px 0 80px;
 }
-.footer-v6 .footer-brand img {
+.footer-v6 .footer-brand .brand-logo {
   width: 285px !important;
   height: auto !important;
   max-height: 92px;
@@ -2031,7 +2038,7 @@ html,body,button,input,textarea,select { font-family: var(--body); }
 .footer-v6 .footer-plan-link {background:var(--action) !important;border-color:var(--action) !important;}
 .footer-v6 .footer-plan-link:hover {background:var(--action-hover) !important;border-color:var(--action-hover) !important;}
 .footer-v6 .footer-plan-link i {color:var(--accent-on-dark) !important;}
-.footer-v6 .footer-brand img {filter:none !important;object-fit:contain !important;}
+.footer-v6 .footer-brand .brand-logo {filter:none !important;object-fit:contain !important;}
 .footer-v6 .footer-brand p {color:var(--ink) !important;}
 .footer-v6 .footer-social a {background:#fff !important;color:var(--espresso) !important;border:1px solid var(--line) !important;}
 .footer-v6 .footer-social a:hover {background:var(--surface-rose) !important;border-color:#edae86 !important;}
@@ -2932,8 +2939,8 @@ html:has(:is(.review-dialog, .booking-modal)[open]) {
   padding: 28px max(5vw, 24px);
   color: white;
 }
-.minimal-header > a img,
-.minimal-footer > a img {
+.minimal-header > a .brand-logo,
+.minimal-footer > a .brand-logo {
   width: 158px;
   height: auto;
 }
@@ -3181,7 +3188,7 @@ html:has(:is(.review-dialog, .booking-modal)[open]) {
   .minimal-header {
     padding: 22px 22px;
   }
-  .minimal-header > a img {
+  .minimal-header > a .brand-logo {
     width: 132px;
   }
   .minimal-header nav {
@@ -3233,7 +3240,7 @@ html:has(:is(.review-dialog, .booking-modal)[open]) {
     flex-wrap: wrap;
     padding: 27px 24px;
   }
-  .minimal-footer > a img {
+  .minimal-footer > a .brand-logo {
     width: 136px;
   }
 }

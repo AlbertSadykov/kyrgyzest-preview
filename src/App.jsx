@@ -22,8 +22,7 @@ import kyrgyzstanOutline from "./data/kyrgyzstan-outline-detailed.json";
 const publicFile = (path) => `${import.meta.env.BASE_URL}${path}`;
 const asset = (filename) => publicFile(`assets/${filename}`);
 
-const ORIGINAL = asset("kyrgyzest-original-logo.png");
-const WHITE_LETTERING = asset("kyrgyzest-logo-white-lettering.png");
+const BRAND_MARK = asset("kyrgyzest-brand-mark.png");
 const OSHKA_LOGO = asset("oshka-logo.svg");
 const PHONE = "996551057666";
 const SITE = "https://kyrgyzest.com/";
@@ -39,6 +38,25 @@ const nav = [
   ["Reviews", "#reviews"],
   ["FAQ", "#faq"],
 ];
+function BrandLogo({ white = false }) {
+  return (
+    <svg
+      className={white ? "brand-logo brand-logo-white" : "brand-logo"}
+      viewBox="0 0 244 58"
+      preserveAspectRatio="xMinYMid meet"
+      role="img"
+      aria-label="Kyrgyzest Tours"
+    >
+      <svg y="4" width="117" height="50" viewBox="755 879 2490 1065" overflow="hidden">
+        <image href={BRAND_MARK} width="4000" height="4000" />
+      </svg>
+      <svg x="129" y="10.2" width="115" height="37.6" viewBox="525 2159 2950 965" overflow="hidden">
+        <image href={BRAND_MARK} width="4000" height="4000" />
+      </svg>
+    </svg>
+  );
+}
+
 function I({ name, className = "" }) {
   return <i aria-hidden="true" className={`ri-${name} ${className}`} />;
 }
@@ -154,7 +172,7 @@ function Header({ openBooking }) {
           aria-label="Kyrgyzest Tours home"
           onClick={() => setMobile(false)}
         >
-          <img src={WHITE_LETTERING} alt="Kyrgyzest Tours" />
+          <BrandLogo white />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map(([l, h]) => (
@@ -1578,10 +1596,7 @@ function Footer() {
         </div>
         <div className="footer-main" data-aos="fade-up">
           <div className="footer-brand">
-            <img
-              src={ORIGINAL}
-              alt="Kyrgyzest Tours original brand typography"
-            />
+            <BrandLogo />
             <p>
               Local insight, considered journeys and a warm welcome in the
               country we call home.
@@ -1888,7 +1903,7 @@ function MinimalHomepage({ openBooking }) {
     <div className="minimal-homepage">
       <header className="minimal-header">
         <a href="#minimal-home" aria-label="Kyrgyzest Tours home">
-          <img src={WHITE_LETTERING} alt="Kyrgyzest Tours" />
+          <BrandLogo white />
         </a>
         <nav aria-label="Main navigation">
           <a href="#minimal-journeys">Journeys</a>
@@ -1992,7 +2007,7 @@ function MinimalHomepage({ openBooking }) {
 
       <footer className="minimal-footer">
         <a href="#minimal-home" aria-label="Back to top">
-          <img src={WHITE_LETTERING} alt="Kyrgyzest Tours" />
+          <BrandLogo white />
         </a>
         <span>Bishkek, Kyrgyzstan</span>
         <a href={`https://wa.me/${PHONE}`} target="_blank" rel="noopener noreferrer">
