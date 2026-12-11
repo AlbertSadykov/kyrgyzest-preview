@@ -2863,9 +2863,6 @@ html,body,button,input,textarea,select { font-family: var(--body); }
   opacity: 1;
   transform: translateY(0);
 }
-.lightbox:not([open]) {
-  transition: none;
-}
 :is(.review-dialog, .booking-modal, .lightbox)::backdrop {
   background: transparent;
   transition: background-color 200ms ease, display 200ms allow-discrete,
@@ -2874,6 +2871,11 @@ html,body,button,input,textarea,select { font-family: var(--body); }
 :is(.review-dialog, .booking-modal, .lightbox)[open]::backdrop {
   background-color: var(--overlay-backdrop);
   backdrop-filter: blur(6px);
+}
+.lightbox::backdrop {
+  backdrop-filter: blur(0);
+  transition: background-color 200ms ease, backdrop-filter 200ms ease,
+    display 200ms allow-discrete, overlay 200ms allow-discrete;
 }
 @starting-style {
   :is(.review-dialog, .booking-modal, .lightbox)[open] {

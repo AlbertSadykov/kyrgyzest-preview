@@ -2069,16 +2069,16 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
       ref={dialogRef}
       className="lightbox"
       aria-label="Photo gallery"
-      onClose={() => {
+      onClose={async (event) => {
+        const dialog = event.currentTarget;
+        const fade = dialog.getAnimations().find((animation) => animation.transitionProperty === "opacity");
+        if (fade) await fade.finished.catch(() => {});
+        if (dialog.open) return;
         setFadeIn(false);
         onClose();
       }}
       onClick={(event) => {
-        if (event.target !== event.currentTarget) return;
-        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-          event.currentTarget.close();
-        }
+        if (event.target === event.currentTarget) event.currentTarget.close();
       }}
       onKeyDown={(event) => {
         if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
