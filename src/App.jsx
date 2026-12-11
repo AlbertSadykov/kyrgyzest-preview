@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import AOS from "aos";
+import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, FreeMode, Pagination } from "swiper/modules";
 import {
@@ -66,6 +67,7 @@ function ImageWithFallback({
   className = "",
   style = {},
   loading = "lazy",
+  onLoad,
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
@@ -87,6 +89,7 @@ function ImageWithFallback({
       style={style}
       loading={loading}
       decoding="async"
+      onLoad={onLoad}
       onError={() => setFailed(true)}
     />
   );
@@ -153,6 +156,7 @@ function SectionHeading({ eyebrow, title, desc, action, light = false }) {
 function Header({ openBooking }) {
   const [scrolled, setScrolled] = useState(false),
     [mobile, setMobile] = useState(false);
+  const menuToggleRef = useRef(null);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 28);
     onScroll();
@@ -160,8 +164,26 @@ function Header({ openBooking }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   useEffect(() => {
-    document.body.style.overflow = mobile ? "hidden" : "";
-    return () => (document.body.style.overflow = "");
+    if (!mobile) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const desktop = window.matchMedia("(min-width: 1051px)");
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMobile(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key !== "Escape") return;
+      setMobile(false);
+      menuToggleRef.current?.focus();
+    };
+    document.body.style.overflow = "hidden";
+    desktop.addEventListener("change", closeOnDesktop);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktop.removeEventListener("change", closeOnDesktop);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
   }, [mobile]);
   return (
     <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
@@ -195,37 +217,60 @@ function Header({ openBooking }) {
             Plan a trip <I name="arrow-right-up-line" />
           </button>
           <button
+            ref={menuToggleRef}
+            type="button"
             className="mobile-toggle"
             aria-label={mobile ? "Close menu" : "Open menu"}
             aria-expanded={mobile}
+            aria-controls={mobile ? "mobile-menu" : undefined}
             onClick={() => setMobile((v) => !v)}
           >
-            <I name={mobile ? "close-line" : "menu-4-line"} />
+            <span className="mobile-toggle-icon" aria-hidden="true">
+              <span />
+              <span />
+            </span>
           </button>
         </div>
       </div>
       {mobile && (
-        <div className="mobile-drawer">
-          <nav aria-label="Mobile navigation">
-            {nav.map(([l, h], i) => (
-              <a href={h} key={h} onClick={() => setMobile(false)}>
-                <span className="text-xs opacity-45">0{i + 1}</span>
-                {l}
-                <I name="arrow-right-up-line" />
-              </a>
-            ))}
-          </nav>
-          <button
+        <>
+          <div
+            className="mobile-menu-backdrop"
+            aria-hidden="true"
             onClick={() => {
               setMobile(false);
-              openBooking();
+              menuToggleRef.current?.focus();
             }}
-            className="mobile-drawer-cta"
-          >
-            Start planning <I name="arrow-right-line" />
-          </button>
-          <p>KYRGYZEST TOURS • KYRGYZSTAN</p>
-        </div>
+          />
+          <div className="mobile-drawer" id="mobile-menu">
+            <nav aria-label="Mobile navigation">
+              {nav.map(([label, href]) => (
+                <a href={href} key={href} onClick={() => setMobile(false)}>
+                  {label}
+                  <span aria-hidden="true"><I name="arrow-right-line" /></span>
+                </a>
+              ))}
+            </nav>
+            <button
+              type="button"
+              onClick={() => {
+                setMobile(false);
+                openBooking();
+              }}
+              className="mobile-drawer-cta"
+            >
+              Plan a trip <I name="arrow-right-up-line" />
+            </button>
+            <div className="mobile-drawer-contacts">
+              <a href={socials.whatsapp} target="_blank" rel="noopener noreferrer">
+                <I name="whatsapp-line" /> WhatsApp
+              </a>
+              <a href="mailto:kyrgyzest.tour@gmail.com">
+                <I name="mail-line" /> kyrgyzest.tour@gmail.com
+              </a>
+            </div>
+          </div>
+        </>
       )}
     </header>
   );
@@ -249,6 +294,68 @@ function VideoHero() {
       video.play().catch(() => setUnavailable(true));
     });
   }, []);
+  useEffect(() => {
+    const video = playerRef.current;
+    if (!video || unavailable) return;
+
+    const hero = video.closest(".hero-minimal");
+    const mobile = window.matchMedia("(max-width: 760px)");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 8;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!hero || !context) return;
+
+    const updateColors = () => {
+      if (!mobile.matches || video.readyState < 2) return;
+
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      for (const [edge, row] of [["top", 0], ["bottom", 6]]) {
+        const pixels = context.getImageData(0, row, canvas.width, 2).data;
+        const channels = [0, 0, 0];
+        for (let offset = 0; offset < pixels.length; offset += 4) {
+          channels[0] += pixels[offset];
+          channels[1] += pixels[offset + 1];
+          channels[2] += pixels[offset + 2];
+        }
+        const color = channels.map((sum) => Math.round(sum / (pixels.length / 4)));
+        hero.style.setProperty(`--hero-frame-${edge}`, `rgb(${color.join(" ")})`);
+      }
+    };
+    let frameId;
+    const stopSampling = () => {
+      if (frameId === undefined) return;
+      video.cancelVideoFrameCallback(frameId);
+      frameId = undefined;
+    };
+    const sampleFrame = () => {
+      frameId = undefined;
+      updateColors();
+      if (mobile.matches) {
+        frameId = video.requestVideoFrameCallback(sampleFrame);
+      }
+    };
+    const syncSampling = () => {
+      stopSampling();
+      updateColors();
+      if (mobile.matches && video.requestVideoFrameCallback) {
+        frameId = video.requestVideoFrameCallback(sampleFrame);
+      }
+    };
+    video.addEventListener("loadeddata", updateColors);
+    if (!video.requestVideoFrameCallback) {
+      video.addEventListener("timeupdate", updateColors);
+    }
+    mobile.addEventListener("change", syncSampling);
+    syncSampling();
+    return () => {
+      stopSampling();
+      video.removeEventListener("loadeddata", updateColors);
+      video.removeEventListener("timeupdate", updateColors);
+      mobile.removeEventListener("change", syncSampling);
+      hero.style.removeProperty("--hero-frame-top");
+      hero.style.removeProperty("--hero-frame-bottom");
+    };
+  }, [unavailable]);
   useEffect(() => {
     const video = playerRef.current;
     if (!video) return;
@@ -866,8 +973,7 @@ function MapSection() {
     </section>
   );
 }
-function Gallery({ openPhoto }) {
-  const [paused, setPaused] = useState(false);
+function Gallery({ openPhoto, photoOpen }) {
   const track = useRef(null);
   const drag = useRef(null);
   const suppressClick = useRef(false);
@@ -924,18 +1030,11 @@ function Gallery({ openPhoto }) {
           type="button"
           key={`${duplicate ? "duplicate-" : "primary-"}${item.src}`}
           tabIndex={duplicate ? -1 : 0}
-          onClick={() => {
-            setPaused(true);
-            openPhoto(i);
-          }}
+          onClick={() => openPhoto(i)}
           className={`gallery-marquee-card gallery-card-${i % 4}`}
           aria-label={`Open photo: ${item.label}`}
         >
-          <ImageWithFallback src={item.src} alt={item.label} />
-          <span className="gallery-card-caption">
-            {item.label}
-            <I name="arrow-right-up-line" />
-          </span>
+          <ImageWithFallback src={item.thumbnail} alt="" />
         </button>
       ))}
     </div>
@@ -951,16 +1050,6 @@ function Gallery({ openPhoto }) {
               <br />
               <em>at Kyrgyzstan.</em>
             </>
-          }
-          action={
-            <button
-              className="gallery-pause"
-              type="button"
-              onClick={() => setPaused((v) => !v)}
-            >
-              <I name={paused ? "play-line" : "pause-line"} />
-              {paused ? "Resume gallery" : "Pause gallery"}
-            </button>
           }
         />
       </div>
@@ -984,7 +1073,8 @@ function Gallery({ openPhoto }) {
       >
         <div
           ref={track}
-          className={`gallery-marquee-track ${paused ? "is-paused" : ""}`}
+          className={`gallery-marquee-track ${photoOpen ? "is-paused" : ""}`}
+          style={{ animationDuration: `${gallery.length * 8.5}s` }}
           aria-label="A continuous carousel of Kyrgyzest travel photography"
         >
           {renderSet(false)}
@@ -1063,7 +1153,7 @@ function Reviews() {
   return (
     <section className="section review-section" id="reviews">
       <div className="review-scene" aria-hidden="true">
-        {/* <img src={photos.galleryWide} alt="" loading="lazy" /> */}
+        <img src={asset("gallery/thumbs/IMG_8764.webp")} alt="" loading="lazy" decoding="async" />
       </div>
       <div className="review-ornament-pattern" aria-hidden="true" />
       <div className="max-container">
@@ -1836,64 +1926,177 @@ function BookingModal({ open, onClose }) {
     </dialog>
   );
 }
-function Lightbox({ item, onClose, prev, next }) {
+function LightboxPhoto({ item, direction }) {
+  const [source, setSource] = useState(item.thumbnail);
+  const [aspectRatio, setAspectRatio] = useState(null);
   useEffect(() => {
-    if (!item) return;
-    const key = (e) => {
-      if (e.key === "Escape") onClose();
-      if (e.key === "ArrowLeft") prev();
-      if (e.key === "ArrowRight") next();
-    };
-    window.addEventListener("keydown", key);
-    document.body.style.overflow = "hidden";
+    let active = true;
+    const animate = direction && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => {
+      const original = new Image();
+      original.src = item.src;
+      original.decode().then(() => {
+        if (active) setSource(item.src);
+      }).catch(() => {});
+    }, animate ? 240 : 0);
     return () => {
-      window.removeEventListener("keydown", key);
-      document.body.style.overflow = "";
+      active = false;
+      window.clearTimeout(timer);
     };
-  }, [item, onClose, prev, next]);
-  if (!item) return null;
+  }, [direction, item.src]);
+
   return (
-    <div
+    <ImageWithFallback
+      src={source}
+      alt={item.label}
+      className={`lightbox-image${aspectRatio && direction ? " is-entering" : ""}`}
+      style={aspectRatio ? { "--lightbox-photo-ratio": aspectRatio } : undefined}
+      loading="eager"
+      onLoad={({ currentTarget }) => {
+        const { naturalWidth, naturalHeight } = currentTarget;
+        setAspectRatio((ratio) => ratio ?? naturalWidth / naturalHeight);
+      }}
+    />
+  );
+}
+
+function Lightbox({ photoIndex, onClose, prev, next }) {
+  const item = photoIndex === null ? null : gallery[photoIndex];
+  const [direction, setDirection] = useState(null);
+  const dialogRef = useRef(null);
+  const zoomRef = useRef(null);
+  const swipeRef = useRef(null);
+  const open = Boolean(item);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  useEffect(() => {
+    if (photoIndex === null) return;
+    for (const offset of [-1, 1]) {
+      const neighbor = gallery[(photoIndex + offset + gallery.length) % gallery.length];
+      const preview = new Image();
+      preview.src = neighbor.thumbnail;
+    }
+  }, [photoIndex]);
+
+  const showPrevious = () => {
+    setDirection("previous");
+    prev();
+  };
+  const showNext = () => {
+    setDirection("next");
+    next();
+  };
+  const startSwipe = ({ clientX, clientY }) => {
+    const scale = zoomRef.current?.instance.state.scale ?? 1;
+    swipeRef.current = scale <= 1.01 ? { clientX, clientY } : null;
+    return Boolean(swipeRef.current);
+  };
+  const endSwipe = ({ clientX, clientY }) => {
+    const start = swipeRef.current;
+    swipeRef.current = null;
+    const scale = zoomRef.current?.instance.state.scale ?? 1;
+    if (!start || scale > 1.01) return;
+
+    const horizontal = clientX - start.clientX;
+    const vertical = clientY - start.clientY;
+    if (Math.abs(horizontal) < 48 || Math.abs(horizontal) < Math.abs(vertical) * 1.4) return;
+
+    if (horizontal < 0) showNext();
+    else showPrevious();
+  };
+
+  return (
+    <dialog
+      ref={dialogRef}
       className="lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={item.label}
-      onClick={onClose}
+      aria-label="Photo gallery"
+      onClose={() => {
+        setDirection(null);
+        onClose();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+          event.currentTarget.close();
+        }
+      }}
+      onKeyDown={(event) => {
+        if (!["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+        event.preventDefault();
+        if (event.key === "ArrowLeft") showPrevious();
+        else showNext();
+      }}
     >
-      <button
-        className="lightbox-close"
-        onClick={onClose}
-        aria-label="Close photo"
-      >
-        <I name="close-line" />
-      </button>
-      <button
-        className="lightbox-prev"
-        onClick={(e) => {
-          e.stopPropagation();
-          prev();
-        }}
-        aria-label="Previous photo"
-      >
-        <I name="arrow-left-line" />
-      </button>
-      <ImageWithFallback
-        src={item.src}
-        alt={item.label}
-        className="lightbox-image"
-      />
-      <button
-        className="lightbox-next"
-        onClick={(e) => {
-          e.stopPropagation();
-          next();
-        }}
-        aria-label="Next photo"
-      >
-        <I name="arrow-right-line" />
-      </button>
-      <div className="lightbox-caption">{item.label}</div>
-    </div>
+      <div className="lightbox-toolbar">
+        <button
+          type="button"
+          onClick={() => zoomRef.current?.zoomIn()}
+          aria-label="Zoom in"
+        >
+          <I name="zoom-in-line" />
+        </button>
+        <button type="button" onClick={() => zoomRef.current?.zoomOut()} aria-label="Zoom out">
+          <I name="zoom-out-line" />
+        </button>
+        <button type="button" onClick={() => dialogRef.current.close()} aria-label="Close photo" autoFocus>
+          <I name="close-line" />
+        </button>
+      </div>
+      {item && (
+        <TransformWrapper
+          key={item.src}
+          ref={zoomRef}
+          minScale={1}
+          maxScale={4}
+          centerOnInit
+          centerZoomedOut
+          doubleClick={{ mode: "toggle", step: 0.7 }}
+        >
+          <TransformComponent
+            wrapperClass="lightbox-viewport"
+            wrapperStyle={{ width: "100%", height: "var(--lightbox-image-height)" }}
+            wrapperProps={{
+              "data-direction": direction ?? undefined,
+              onTouchStartCapture: (event) => {
+                if (event.touches.length === 1) startSwipe(event.touches[0]);
+                else swipeRef.current = null;
+              },
+              onTouchEndCapture: (event) => {
+                if (!event.touches.length) endSwipe(event.changedTouches[0]);
+              },
+              onTouchCancelCapture: () => { swipeRef.current = null; },
+              onPointerDownCapture: (event) => {
+                if (event.pointerType === "mouse" && event.button === 0 && startSwipe(event)) {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                }
+              },
+              onPointerUpCapture: (event) => {
+                if (event.pointerType === "mouse") endSwipe(event);
+              },
+              onPointerCancelCapture: () => { swipeRef.current = null; },
+              onDragStart: (event) => event.preventDefault(),
+            }}
+          >
+            <LightboxPhoto item={item} direction={direction} />
+          </TransformComponent>
+        </TransformWrapper>
+      )}
+      {open && (
+        <nav className="lightbox-navigation carousel-arrows" aria-label="Browse gallery photos">
+          <button type="button" onClick={showPrevious} aria-label="Previous photo">
+            <I name="arrow-left-line" />
+          </button>
+          <span aria-live="polite">{photoIndex + 1} / {gallery.length}</span>
+          <button type="button" onClick={showNext} aria-label="Next photo">
+            <I name="arrow-right-line" />
+          </button>
+        </nav>
+      )}
+    </dialog>
   );
 }
 function MinimalHomepage({ openBooking }) {
@@ -2075,7 +2278,7 @@ export default function App() {
             <Tours openBooking={openBooking} />
             <Why />
             <Destinations />
-            <Gallery openPhoto={setPhoto} />
+            <Gallery openPhoto={setPhoto} photoOpen={photo !== null} />
             <Reviews />
             <Story />
             <Blog />
@@ -2096,7 +2299,7 @@ export default function App() {
       )}
       <BookingModal open={booking} onClose={closeBooking} />
       <Lightbox
-        item={photo !== null ? gallery[photo] : null}
+        photoIndex={photo}
         onClose={closePhoto}
         prev={photoPrev}
         next={photoNext}
