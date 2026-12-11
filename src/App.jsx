@@ -1,11 +1,13 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
 import AOS from "aos";
+import imagePreviews from "./data/imagePreviews.json";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay, Navigation, FreeMode, Pagination } from "swiper/modules";
@@ -70,16 +72,30 @@ function BrandLogo({ white = false }) {
 function I({ name, className = "" }) {
   return <i aria-hidden="true" className={`ri-${name} ${className}`} />;
 }
-function ImageWithFallback({
+function getImagePreview(src) {
+  const prefix = `${import.meta.env.BASE_URL}assets/`;
+  return src?.startsWith(prefix) ? imagePreviews[src.slice(prefix.length)] : undefined;
+}
+
+function previewUrl(preview) {
+  return `data:image/webp;base64,${preview[2]}`;
+}
+
+function ImageWithFallback({ src, ...props }) {
+  return <ProgressiveImage key={src} src={src} {...props} />;
+}
+
+function ProgressiveImage({
   src,
   alt = "",
   className = "",
   style = {},
   loading = "lazy",
-  onLoad,
+  ...imageProps
 }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
+  const [loaded, setLoaded] = useState(false);
+  const preview = getImagePreview(src);
   return failed ? (
     <div
       role="img"
@@ -92,13 +108,14 @@ function ImageWithFallback({
     </div>
   ) : (
     <img
+      {...imageProps}
       src={src}
       alt={alt}
-      className={className}
-      style={style}
+      className={`progressive-image ${loaded ? "is-loaded" : "is-pending"} ${className}`}
+      style={preview && !loaded ? { ...style, "--photo-preview": `url(${previewUrl(preview)})` } : style}
       loading={loading}
       decoding="async"
-      onLoad={onLoad}
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
     />
   );
@@ -162,16 +179,17 @@ function SectionHeading({ eyebrow, title, desc, action, light = false }) {
   );
 }
 
-function Header({ openBooking, homePath = "" }) {
+function Header({ openBooking, homePath = "", alwaysSticky = false }) {
   const [scrolled, setScrolled] = useState(false),
     [mobile, setMobile] = useState(false);
   const menuToggleRef = useRef(null);
   useEffect(() => {
+    if (alwaysSticky) return;
     const onScroll = () => setScrolled(window.scrollY > 28);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [alwaysSticky]);
   useEffect(() => {
     if (!mobile) return;
 
@@ -195,7 +213,7 @@ function Header({ openBooking, homePath = "" }) {
     };
   }, [mobile]);
   return (
-    <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
+    <header className={`site-header ${alwaysSticky || scrolled ? "is-scrolled" : ""}`}>
       <div className="header-inner max-container">
         <a
           href={`${homePath}#home`}
@@ -653,7 +671,7 @@ function Tours({ openBooking }) {
           </a>
         </div>
         <div className="tours-custom" data-aos="fade-up">
-          <img
+          <ImageWithFallback
             className="tours-custom-photo"
             src={asset("kyrgyzest-yurt-camp-dusk.png")}
             alt=""
@@ -1162,7 +1180,7 @@ function Reviews() {
   return (
     <section className="section review-section" id="reviews">
       <div className="review-scene" aria-hidden="true">
-        <img src={asset("gallery/thumbs/IMG_8764.webp")} alt="" loading="lazy" decoding="async" />
+        <ImageWithFallback src={asset("gallery/sections/testimonials.webp")} alt="" />
       </div>
       <div className="review-ornament-pattern" aria-hidden="true" />
       <div className="max-container">
@@ -1455,7 +1473,7 @@ function Story() {
           data-aos="fade-up"
           data-aos-delay="100"
         >
-          <img
+          <ImageWithFallback
             src={asset("jamilia-story.webp")}
             alt="A guest beside a yurt in the Kyrgyz mountains"
             className="story-img"
@@ -1933,35 +1951,62 @@ function BookingModal({ open, onClose, initialTour = "", departure }) {
     </dialog>
   );
 }
-function LightboxPhoto({ item, direction }) {
-  const [source, setSource] = useState(item.thumbnail);
-  const [aspectRatio, setAspectRatio] = useState(null);
+function LightboxPhoto({ item, fadeIn, zoomRef }) {
+  const preview = getImagePreview(item.thumbnail);
+  const [photo, setPhoto] = useState(() => ({
+    source: preview ? previewUrl(preview) : item.thumbnail,
+    aspectRatio: preview ? preview[0] / preview[1] : null,
+    quality: preview ? 0 : 1,
+  }));
+  const [failedSource, setFailedSource] = useState(null);
+  const { source, aspectRatio, quality } = photo;
+  useLayoutEffect(() => {
+    if (aspectRatio) zoomRef.current?.centerView(1, 0);
+  }, [aspectRatio, zoomRef]);
+
   useEffect(() => {
     let active = true;
-    const animate = direction && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const timer = window.setTimeout(() => {
-      const original = new Image();
-      original.src = item.src;
-      original.decode().then(() => {
-        if (active) setSource(item.src);
-      }).catch(() => {});
-    }, animate ? 240 : 0);
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
+    const load = async (source, quality) => {
+      const image = new Image();
+      image.src = source;
+      try {
+        await image.decode();
+        if (active) setPhoto((current) => quality > current.quality ? {
+          source,
+          aspectRatio: current.aspectRatio ?? image.naturalWidth / image.naturalHeight,
+          quality,
+        } : current);
+      } catch {
+        // Keep the best available preview if a larger image fails.
+      }
     };
-  }, [direction, item.src]);
+    if (preview) load(item.thumbnail, 1);
+    load(item.src, 2);
+    return () => { active = false; };
+  }, [item.src, item.thumbnail, preview]);
+
+  if (failedSource === source) {
+    return <div role="img" aria-label={item.label} className="image-fallback lightbox-image">Image temporarily unavailable</div>;
+  }
 
   return (
-    <ImageWithFallback
+    <img
       src={source}
       alt={item.label}
-      className={`lightbox-image${aspectRatio && direction ? " is-entering" : ""}`}
-      style={aspectRatio ? { "--lightbox-photo-ratio": aspectRatio } : undefined}
-      loading="eager"
+      className={`lightbox-image${aspectRatio ? (fadeIn ? " is-entering" : "") : " is-loading"}`}
+      data-preview={quality === 0 || undefined}
+      style={aspectRatio ? {
+        "--lightbox-photo-ratio": aspectRatio,
+        aspectRatio,
+        backgroundImage: quality === 0 ? `url(${source})` : undefined,
+      } : undefined}
+      onError={() => setFailedSource(source)}
       onLoad={({ currentTarget }) => {
         const { naturalWidth, naturalHeight } = currentTarget;
-        setAspectRatio((ratio) => ratio ?? naturalWidth / naturalHeight);
+        setPhoto((current) => current.aspectRatio ? current : {
+          ...current,
+          aspectRatio: naturalWidth / naturalHeight,
+        });
       }}
     />
   );
@@ -1969,11 +2014,12 @@ function LightboxPhoto({ item, direction }) {
 
 function Lightbox({ items, photoIndex, onClose, prev, next }) {
   const item = photoIndex === null ? null : items[photoIndex];
-  const [direction, setDirection] = useState(null);
+  const [fadeIn, setFadeIn] = useState(false);
   const dialogRef = useRef(null);
   const zoomRef = useRef(null);
   const swipeRef = useRef(null);
   const open = Boolean(item);
+  const zoomDuration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180;
   useEffect(() => {
     const dialog = dialogRef.current;
     if (open && !dialog.open) dialog.showModal();
@@ -1984,18 +2030,19 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
     for (const offset of [-1, 1]) {
       const neighbor = items[(photoIndex + offset + items.length) % items.length];
       const preview = new Image();
+      preview.fetchPriority = "low";
       preview.src = neighbor.thumbnail;
     }
   }, [items, photoIndex]);
 
   const showPrevious = () => {
     if (items.length < 2) return;
-    setDirection("previous");
+    setFadeIn(true);
     prev();
   };
   const showNext = () => {
     if (items.length < 2) return;
-    setDirection("next");
+    setFadeIn(true);
     next();
   };
   const startSwipe = ({ clientX, clientY }) => {
@@ -2023,7 +2070,7 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
       className="lightbox"
       aria-label="Photo gallery"
       onClose={() => {
-        setDirection(null);
+        setFadeIn(false);
         onClose();
       }}
       onClick={(event) => {
@@ -2043,12 +2090,12 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
       <div className="lightbox-toolbar">
         <button
           type="button"
-          onClick={() => zoomRef.current?.zoomIn()}
+          onClick={() => zoomRef.current?.zoomIn(0.25, zoomDuration, "easeOutCubic")}
           aria-label="Zoom in"
         >
           <I name="zoom-in-line" />
         </button>
-        <button type="button" onClick={() => zoomRef.current?.zoomOut()} aria-label="Zoom out">
+        <button type="button" onClick={() => zoomRef.current?.zoomOut(0.25, zoomDuration, "easeOutCubic")} aria-label="Zoom out">
           <I name="zoom-out-line" />
         </button>
         <button type="button" onClick={() => dialogRef.current.close()} aria-label="Close photo" autoFocus>
@@ -2063,13 +2110,13 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
           maxScale={4}
           centerOnInit
           centerZoomedOut
-          doubleClick={{ mode: "toggle", step: 0.7 }}
+          wheel={{ step: 0.0015 }}
+          doubleClick={{ mode: "toggle", step: 0.4, animationTime: zoomDuration, animationType: "easeOutCubic" }}
         >
           <TransformComponent
             wrapperClass="lightbox-viewport"
             wrapperStyle={{ width: "100%", height: "var(--lightbox-image-height)" }}
             wrapperProps={{
-              "data-direction": direction ?? undefined,
               onTouchStartCapture: (event) => {
                 if (event.touches.length === 1) startSwipe(event.touches[0]);
                 else swipeRef.current = null;
@@ -2080,7 +2127,7 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
               onTouchCancelCapture: () => { swipeRef.current = null; },
               onPointerDownCapture: (event) => {
                 if (event.pointerType === "mouse" && event.button === 0 && startSwipe(event)) {
-                  event.currentTarget.setPointerCapture(event.pointerId);
+                  event.target.setPointerCapture(event.pointerId);
                 }
               },
               onPointerUpCapture: (event) => {
@@ -2090,7 +2137,7 @@ function Lightbox({ items, photoIndex, onClose, prev, next }) {
               onDragStart: (event) => event.preventDefault(),
             }}
           >
-            <LightboxPhoto item={item} direction={direction} />
+            <LightboxPhoto item={item} fadeIn={fadeIn} zoomRef={zoomRef} />
           </TransformComponent>
         </TransformWrapper>
       )}
@@ -2131,8 +2178,8 @@ function MinimalHomepage({ openBooking }) {
         <section
           id="minimal-home"
           className="minimal-hero"
-          style={{ backgroundImage: `url("${asset("kyrgyzest-yurt-camp-dusk.png")}")` }}
         >
+          <ImageWithFallback className="minimal-hero-photo" src={asset("kyrgyzest-yurt-camp-dusk.png")} loading="eager" fetchPriority="high" />
           <div className="minimal-hero-content">
             <p className="minimal-eyebrow">Kyrgyzstan · journeys with locals</p>
             <h1>A little closer<br />to Kyrgyzstan.</h1>
@@ -2240,7 +2287,7 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
   return (
     <main className="single-tour">
       <section className="single-tour-hero" aria-labelledby="tour-title">
-        <img className="single-tour-hero-image" src={asset("autumn-tour/cover.webp")} width="1136" height="796" alt="" fetchPriority="high" />
+        <ImageWithFallback className="single-tour-hero-image" src={asset("autumn-tour/cover.webp")} width="1136" height="796" loading="eager" fetchPriority="high" />
         <div className="max-container single-tour-intro">
           <a className="single-tour-back" href={`${publicFile("")}#tours`}>
             <I name="arrow-left-line" /> All journeys
@@ -2310,7 +2357,7 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
                         aria-controls={id}
                         onClick={() => setActiveDay(expanded ? null : index)}
                       >
-                        <img className="single-tour-day-thumbnail" src={featuredPhoto.thumbnail} alt="" loading="lazy" decoding="async" />
+                        <ImageWithFallback className="single-tour-day-thumbnail" src={featuredPhoto.thumbnail} alt="" />
                         <span className="single-tour-day-title">
                           <span className="single-tour-day-number">Day {index + 1}</span>
                           <span>{title}</span>
@@ -2340,7 +2387,7 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
                                 onClick={() => onOpenPhotos(dayPhotos, photoIndex)}
                                 aria-label={`Open ${photo.label}`}
                               >
-                                <img src={photo.thumbnail} alt="" loading="lazy" decoding="async" />
+                                <ImageWithFallback src={photo.thumbnail} alt="" />
                               </button>
                             ))}
                           </div>
@@ -2362,7 +2409,7 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
               <Button onClick={openBooking} icon="arrow-right-up-line">Ask about this tour</Button>
             </section>
             <section className="single-tour-contact" aria-labelledby="tour-contact" data-aos="fade-up">
-              <img src={asset("gallery/thumbs/IMG_6313.webp")} alt="" loading="lazy" decoding="async" />
+              <ImageWithFallback src={asset("gallery/sections/tour-contact.webp")} alt="" />
               <div className="single-tour-contact-content">
                 <h2 id="tour-contact">Questions about this tour?</h2>
                 <a
@@ -2479,7 +2526,7 @@ export default function App() {
     <>
       {singleTour ? (
         <>
-          <Header openBooking={openBooking} homePath={publicFile("")} />
+          <Header openBooking={openBooking} homePath={publicFile("")} alwaysSticky />
           <AutumnTourPage tour={singleTour} openBooking={openBooking} onDeparture={openDeparture} onOpenPhotos={openTourPhotos} />
           <Footer homePath={publicFile("")} />
         </>
