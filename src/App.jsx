@@ -18,6 +18,15 @@ import {
   faqs,
   mapPoints,
 } from "./data/content";
+import {
+  autumnTourDays,
+  autumnTourDepartures,
+  autumnTourExclusions,
+  autumnTourId,
+  autumnTourInclusions,
+  autumnTourQuestions,
+  autumnTourUrl,
+} from "./data/autumnTour";
 import kyrgyzstanOutline from "./data/kyrgyzstan-outline-detailed.json";
 
 const publicFile = (path) => `${import.meta.env.BASE_URL}${path}`;
@@ -153,7 +162,7 @@ function SectionHeading({ eyebrow, title, desc, action, light = false }) {
   );
 }
 
-function Header({ openBooking }) {
+function Header({ openBooking, homePath = "" }) {
   const [scrolled, setScrolled] = useState(false),
     [mobile, setMobile] = useState(false);
   const menuToggleRef = useRef(null);
@@ -189,7 +198,7 @@ function Header({ openBooking }) {
     <header className={`site-header ${scrolled ? "is-scrolled" : ""}`}>
       <div className="header-inner max-container">
         <a
-          href="#home"
+          href={`${homePath}#home`}
           className="header-logo"
           aria-label="Kyrgyzest Tours home"
           onClick={() => setMobile(false)}
@@ -198,7 +207,7 @@ function Header({ openBooking }) {
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map(([l, h]) => (
-            <a href={h} key={h}>
+            <a href={`${homePath}${h}`} key={h}>
               {l}
             </a>
           ))}
@@ -245,7 +254,7 @@ function Header({ openBooking }) {
           <div className="mobile-drawer" id="mobile-menu">
             <nav aria-label="Mobile navigation">
               {nav.map(([label, href]) => (
-                <a href={href} key={href} onClick={() => setMobile(false)}>
+                <a href={`${homePath}${href}`} key={href} onClick={() => setMobile(false)}>
                   {label}
                   <span aria-hidden="true"><I name="arrow-right-line" /></span>
                 </a>
@@ -609,9 +618,9 @@ function Tours({ openBooking }) {
           {tours.map((tour) => (
             <SwiperSlide key={tour.id}>
               <a
-                href={tour.href}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={tour.id === autumnTourId ? autumnTourUrl : tour.href}
+                target={tour.id === autumnTourId ? undefined : "_blank"}
+                rel={tour.id === autumnTourId ? undefined : "noopener noreferrer"}
                 className="tour-card"
               >
                 <div className="tour-image-wrap">
@@ -1531,8 +1540,47 @@ function Blog() {
     </section>
   );
 }
+function FaqAccordion({ questions, idPrefix, initialOpen = 0, className = "", fadeUp = false }) {
+  const [open, setOpen] = useState(initialOpen);
+  return (
+    <div className={`faq-accordion ${className}`} data-aos={fadeUp ? "fade-up" : undefined}>
+      {questions.map(({ q, a }, index) => {
+        const expanded = open === index;
+        const answerId = `${idPrefix}-answer-${index}`;
+        return (
+          <div key={q} className={`faq-item ${expanded ? "open" : ""}`}>
+            <button
+              id={`${answerId}-heading`}
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={answerId}
+              onClick={() => setOpen((value) => (value === index ? -1 : index))}
+            >
+              <span className="faq-index">{String(index + 1).padStart(2, "0")}</span>
+              <span>{q}</span>
+              <I name={expanded ? "subtract-line" : "add-line"} />
+            </button>
+            <div id={answerId} className="faq-answer" role="region" aria-labelledby={`${answerId}-heading`} inert={!expanded}>
+              <div className="faq-answer-content">
+                {a.map((block, blockIndex) => {
+                  if (block.type === "list") {
+                    return <ul key={blockIndex}>{block.items.map((item) => <li key={item}>{item}</li>)}</ul>;
+                  }
+                  if (block.type === "link") {
+                    return <a key={blockIndex} href={block.href} target="_blank" rel="noopener noreferrer">{block.label}</a>;
+                  }
+                  return <p key={blockIndex}>{block.text}</p>;
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Faq() {
-  const [open, setOpen] = useState(0);
   return (
     <section className="section faq-section" id="faq">
       <div className="max-container faq-grid">
@@ -1557,51 +1605,7 @@ function Faq() {
             <I name="arrow-right-up-line" />
           </a>
         </div>
-        <div className="faq-accordion" data-aos="fade-up">
-          {faqs.map((f, i) => (
-            <div key={f.q} className={`faq-item ${open === i ? "open" : ""}`}>
-              <button
-                aria-expanded={open === i}
-                aria-controls={`faq-answer-${i}`}
-                onClick={() => setOpen((v) => (v === i ? -1 : i))}
-              >
-                <span className="faq-index">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span>{f.q}</span>
-                <I name={open === i ? "subtract-line" : "add-line"} />
-              </button>
-              <div id={`faq-answer-${i}`} className="faq-answer" role="region">
-                <div className="faq-answer-content">
-                  {f.a.map((block, index) => {
-                    if (block.type === "list") {
-                      return (
-                        <ul key={index}>
-                          {block.items.map((item) => (
-                            <li key={item}>{item}</li>
-                          ))}
-                        </ul>
-                      );
-                    }
-                    if (block.type === "link") {
-                      return (
-                        <a
-                          key={index}
-                          href={block.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {block.label}
-                        </a>
-                      );
-                    }
-                    return <p key={index}>{block.text}</p>;
-                  })}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <FaqAccordion questions={faqs} idPrefix="faq" fadeUp />
       </div>
     </section>
   );
@@ -1650,7 +1654,7 @@ function Cta({ openBooking }) {
     </section>
   );
 }
-function Footer() {
+function Footer({ homePath = "" }) {
   return (
     <footer className="footer footer-v6">
       <div className="max-container">
@@ -1717,16 +1721,16 @@ function Footer() {
           <div className="footer-nav">
             <div>
               <h4>EXPLORE</h4>
-              <a href="#tours">Our tours</a>
-              <a href="#destinations">Destinations</a>
-              <a href="#gallery">Gallery</a>
+              <a href={`${homePath}#tours`}>Our tours</a>
+              <a href={`${homePath}#destinations`}>Destinations</a>
+              <a href={`${homePath}#gallery`}>Gallery</a>
             </div>
             <div>
               <h4>THE COMPANY</h4>
-              <a href="#about">About Kyrgyzest</a>
-              <a href="#reviews">Guest stories</a>
-              <a href="#faq">FAQ</a>
-              <a href="#journal">Itinerary notes</a>
+              <a href={`${homePath}#about`}>About Kyrgyzest</a>
+              <a href={`${homePath}#reviews`}>Guest stories</a>
+              <a href={`${homePath}#faq`}>FAQ</a>
+              <a href={`${homePath}#journal`}>Itinerary notes</a>
             </div>
             <div>
               <h4>LET'S CONNECT</h4>
@@ -1781,9 +1785,9 @@ function Footer() {
     </footer>
   );
 }
-function BookingModal({ open, onClose }) {
+function BookingModal({ open, onClose, initialTour = "", departure }) {
   const [state, setState] = useState({
-    tour: "",
+    tour: initialTour,
     date: "",
     guests: "2",
     name: "",
@@ -1810,8 +1814,8 @@ function BookingModal({ open, onClose }) {
       `Hello Kyrgyzest! I would like to plan a trip.`,
       `Name: ${state.name}`,
       `Email: ${state.email}`,
-      `Tour: ${state.tour || "Please advise"}`,
-      `Travel date: ${state.date || "Flexible"}`,
+      `Tour: ${(departure ? initialTour : state.tour) || "Please advise"}`,
+      `Travel date: ${departure?.label || state.date || "Flexible"}`,
       `Travellers: ${state.guests}`,
       `Notes: ${state.notes || "None"}`,
     ].join("\n");
@@ -1851,21 +1855,24 @@ function BookingModal({ open, onClose }) {
         <div className="form-grid">
           <label className="form-field full">
             Which experience?
-            <select name="tour" value={state.tour} onChange={change}>
-              <option value="">Help me choose</option>
-              {tours.map((t) => (
-                <option key={t.id}>{t.title}</option>
-              ))}
-            </select>
+            {departure ? (
+              <input name="tour" value={initialTour} readOnly />
+            ) : (
+              <select name="tour" value={state.tour} onChange={change}>
+                <option value="">Help me choose</option>
+                {tours.map((t) => (
+                  <option key={t.id}>{t.title}</option>
+                ))}
+              </select>
+            )}
           </label>
           <label className="form-field">
             Preferred date
-            <input
-              name="date"
-              value={state.date}
-              onChange={change}
-              type="date"
-            />
+            {departure ? (
+              <input name="date" value={departure.label} readOnly />
+            ) : (
+              <input name="date" value={state.date} onChange={change} type="date" />
+            )}
           </label>
           <label className="form-field">
             Travellers
@@ -1960,8 +1967,8 @@ function LightboxPhoto({ item, direction }) {
   );
 }
 
-function Lightbox({ photoIndex, onClose, prev, next }) {
-  const item = photoIndex === null ? null : gallery[photoIndex];
+function Lightbox({ items, photoIndex, onClose, prev, next }) {
+  const item = photoIndex === null ? null : items[photoIndex];
   const [direction, setDirection] = useState(null);
   const dialogRef = useRef(null);
   const zoomRef = useRef(null);
@@ -1975,17 +1982,19 @@ function Lightbox({ photoIndex, onClose, prev, next }) {
   useEffect(() => {
     if (photoIndex === null) return;
     for (const offset of [-1, 1]) {
-      const neighbor = gallery[(photoIndex + offset + gallery.length) % gallery.length];
+      const neighbor = items[(photoIndex + offset + items.length) % items.length];
       const preview = new Image();
       preview.src = neighbor.thumbnail;
     }
-  }, [photoIndex]);
+  }, [items, photoIndex]);
 
   const showPrevious = () => {
+    if (items.length < 2) return;
     setDirection("previous");
     prev();
   };
   const showNext = () => {
+    if (items.length < 2) return;
     setDirection("next");
     next();
   };
@@ -2085,12 +2094,12 @@ function Lightbox({ photoIndex, onClose, prev, next }) {
           </TransformComponent>
         </TransformWrapper>
       )}
-      {open && (
+      {open && items.length > 1 && (
         <nav className="lightbox-navigation carousel-arrows" aria-label="Browse gallery photos">
           <button type="button" onClick={showPrevious} aria-label="Previous photo">
             <I name="arrow-left-line" />
           </button>
-          <span aria-live="polite">{photoIndex + 1} / {gallery.length}</span>
+          <span aria-live="polite">{photoIndex + 1} / {items.length}</span>
           <button type="button" onClick={showNext} aria-label="Next photo">
             <I name="arrow-right-line" />
           </button>
@@ -2220,11 +2229,200 @@ function MinimalHomepage({ openBooking }) {
     </div>
   );
 }
+function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
+  const [activeDay, setActiveDay] = useState(0);
+  const facts = [
+    ["time-line", "Duration", "7 days"],
+    ["walk-line", "Activity", "Moderate"],
+    ["hotel-bed-line", "Accommodation", "Hotels, guesthouses & yurts"],
+  ];
+
+  return (
+    <main className="single-tour">
+      <section className="single-tour-hero" aria-labelledby="tour-title">
+        <img className="single-tour-hero-image" src={asset("autumn-tour/cover.webp")} width="1136" height="796" alt="" fetchPriority="high" />
+        <div className="max-container single-tour-intro">
+          <a className="single-tour-back" href={`${publicFile("")}#tours`}>
+            <I name="arrow-left-line" /> All journeys
+          </a>
+          <div className="single-tour-hero-copy">
+            <Eyebrow light>7 DAYS IN KYRGYZSTAN</Eyebrow>
+            <h1 id="tour-title">Kyrgyzest <em>Autumn Tour</em></h1>
+            <p>{tour.sub}</p>
+            <div className="single-tour-actions">
+              <Button href="#tour-departures" icon="arrow-right-up-line">View departure dates</Button>
+              <a href="#itinerary">See itinerary <I name="arrow-down-line" /></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="max-container">
+        <dl className="single-tour-facts" data-aos="fade-up">
+          {facts.map(([icon, label, detail]) => (
+            <div key={label}>
+              <I name={icon} />
+              <dt>{label}</dt>
+              <dd>{detail}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <section className="single-tour-departures" id="tour-departures" aria-labelledby="departure-heading" data-aos="fade-up">
+          <div>
+            <Eyebrow>OCTOBER</Eyebrow>
+            <h2 id="departure-heading" className="section-title">Choose your departure</h2>
+            <p>Select a date to ask about availability.</p>
+          </div>
+          <div className="single-tour-date-grid">
+            {autumnTourDepartures.map((departure) => (
+              <button
+                type="button"
+                key={departure.id}
+                aria-label={`Enquire about the ${departure.label} departure`}
+                onClick={() => onDeparture(departure)}
+              >
+                <span className="single-tour-date-month"><I name="calendar-line" /> October</span>
+                <span className="single-tour-date-range">{departure.first}<span>–</span>{departure.last}</span>
+                <span className="single-tour-date-action">Check availability <I name="arrow-right-up-line" /></span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <div className="single-tour-route">
+          <section id="itinerary" aria-labelledby="tour-itinerary" data-aos="fade-up">
+            <Eyebrow>THE ROUTE</Eyebrow>
+            <h2 id="tour-itinerary" className="section-title">Your seven days in Kyrgyzstan</h2>
+            <ol className="single-tour-days">
+              {autumnTourDays.map(({ title, description, transfer, stay, photos: dayPhotos, featuredIndex }, index) => {
+                const expanded = activeDay === index;
+                const id = `autumn-day-${index + 1}`;
+                const featuredPhoto = dayPhotos[featuredIndex];
+                return (
+                  <li key={id} className="single-tour-day">
+                    <h3>
+                      <button
+                        id={`${id}-heading`}
+                        className="single-tour-day-toggle"
+                        type="button"
+                        aria-expanded={expanded}
+                        aria-controls={id}
+                        onClick={() => setActiveDay(expanded ? null : index)}
+                      >
+                        <img className="single-tour-day-thumbnail" src={featuredPhoto.thumbnail} alt="" loading="lazy" decoding="async" />
+                        <span className="single-tour-day-title">
+                          <span className="single-tour-day-number">Day {index + 1}</span>
+                          <span>{title}</span>
+                        </span>
+                        <I name="arrow-down-s-line" />
+                      </button>
+                    </h3>
+                    <div
+                      id={id}
+                      className="single-tour-day-panel"
+                      role="region"
+                      aria-labelledby={`${id}-heading`}
+                      inert={!expanded}
+                    >
+                      <div className="single-tour-day-reveal">
+                        <div className="single-tour-day-copy">
+                          <p>{description}</p>
+                          <ul>
+                            <li><I name="route-line" /> {transfer}</li>
+                            {stay && <li><I name="hotel-bed-line" /> {stay}</li>}
+                          </ul>
+                          <div className="single-tour-day-gallery">
+                            {dayPhotos.map((photo, photoIndex) => (
+                              <button
+                                type="button"
+                                key={photo.src}
+                                onClick={() => onOpenPhotos(dayPhotos, photoIndex)}
+                                aria-label={`Open ${photo.label}`}
+                              >
+                                <img src={photo.thumbnail} alt="" loading="lazy" decoding="async" />
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+          <aside className="single-tour-sidebar" aria-label="Booking and tour contacts">
+            <section className="single-tour-booking" aria-labelledby="tour-booking" data-aos="fade-up">
+              <h2 id="tour-booking">Plan your autumn trip</h2>
+              <ol className="single-tour-booking-steps">
+                <li><I name="calendar-line" /><div><strong>Check availability</strong><span>Send us your preferred departure and group size.</span></div></li>
+                <li><I name="bank-card-line" /><div><strong>Confirm your reservation</strong><span>We’ll confirm the rate and send deposit and payment details.</span></div></li>
+              </ol>
+              <Button onClick={openBooking} icon="arrow-right-up-line">Ask about this tour</Button>
+            </section>
+            <section className="single-tour-contact" aria-labelledby="tour-contact" data-aos="fade-up">
+              <img src={asset("gallery/thumbs/IMG_6313.webp")} alt="" loading="lazy" decoding="async" />
+              <div className="single-tour-contact-content">
+                <h2 id="tour-contact">Questions about this tour?</h2>
+                <a
+                  href={`${socials.whatsapp}?text=${encodeURIComponent(`Hello Kyrgyzest! I have a question about the ${tour.title}.`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span className="single-tour-contact-icon"><I name="whatsapp-line" /></span>
+                  <span className="single-tour-contact-label">
+                    <strong>WhatsApp</strong>
+                    <span>+996 551 057 666</span>
+                  </span>
+                  <I name="arrow-right-up-line" />
+                </a>
+                <a href={`mailto:kyrgyzest.tour@gmail.com?subject=${encodeURIComponent(tour.title)}`}>
+                  <span className="single-tour-contact-icon"><I name="mail-line" /></span>
+                  <span className="single-tour-contact-label">
+                    <strong>Email</strong>
+                    <span>kyrgyzest.tour@gmail.com</span>
+                  </span>
+                  <I name="arrow-right-up-line" />
+                </a>
+              </div>
+            </section>
+          </aside>
+        </div>
+
+        <section className="section single-tour-details" aria-labelledby="tour-details" data-aos="fade-up">
+          <Eyebrow>BEFORE YOU GO</Eyebrow>
+          <h2 id="tour-details" className="section-title">What’s included & what to bring</h2>
+          <div className="single-tour-details-grid">
+            {[["Included", autumnTourInclusions, "check-line"], ["Arrange separately", autumnTourExclusions, "arrow-right-line"]].map(([title, entries, icon]) => (
+              <div key={title}>
+                <h3>{title}</h3>
+                <ul>
+                  {entries.map((entry) => <li key={entry}><I name={icon} /> {entry}</li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <FaqAccordion questions={autumnTourQuestions} idPrefix="autumn-faq" initialOpen={-1} className="single-tour-practical" />
+          <p className="single-tour-note">The route may change with weather or trail conditions.</p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
 export default function App() {
   const [booking, setBooking] = useState(false),
+    [departure, setDeparture] = useState(null),
     [photo, setPhoto] = useState(null),
+    [photoItems, setPhotoItems] = useState(gallery),
     [showScrollTop, setShowScrollTop] = useState(false);
-  const minimal = new URLSearchParams(window.location.search).get("v") === "2";
+  const params = new URLSearchParams(window.location.search);
+  const singleTour = params.get("tour") === autumnTourId && tours.find((tour) => tour.id === autumnTourId);
+  const minimal = !singleTour && params.get("v") === "2";
+  useEffect(() => {
+    if (singleTour) document.title = `${singleTour.title} | Kyrgyzest Tours`;
+  }, [singleTour]);
   useEffect(() => {
     AOS.init({
       duration: 750,
@@ -2256,19 +2454,36 @@ export default function App() {
       window.removeEventListener("scroll", updateScrollTopVisibility);
   }, []);
   const openBooking = useCallback(() => setBooking(true), []),
-    closeBooking = useCallback(() => setBooking(false), []),
+    closeBooking = useCallback(() => {
+      setBooking(false);
+      setDeparture(null);
+    }, []),
     closePhoto = useCallback(() => setPhoto(null), []);
+  const openDeparture = (option) => {
+    setDeparture(option);
+    openBooking();
+  };
+  const openTourPhotos = (items, index) => {
+    setPhotoItems(items);
+    setPhoto(index);
+  };
   const photoPrev = useCallback(
-      () => setPhoto((i) => (i + gallery.length - 1) % gallery.length),
-      [],
+      () => setPhoto((i) => (i === null ? null : (i + photoItems.length - 1) % photoItems.length)),
+      [photoItems.length],
     ),
     photoNext = useCallback(
-      () => setPhoto((i) => (i + 1) % gallery.length),
-      [],
+      () => setPhoto((i) => (i === null ? null : (i + 1) % photoItems.length)),
+      [photoItems.length],
     );
   return (
     <>
-      {minimal ? (
+      {singleTour ? (
+        <>
+          <Header openBooking={openBooking} homePath={publicFile("")} />
+          <AutumnTourPage tour={singleTour} openBooking={openBooking} onDeparture={openDeparture} onOpenPhotos={openTourPhotos} />
+          <Footer homePath={publicFile("")} />
+        </>
+      ) : minimal ? (
         <MinimalHomepage openBooking={openBooking} />
       ) : (
         <>
@@ -2297,8 +2512,9 @@ export default function App() {
           <I name="arrow-up-line" />
         </button>
       )}
-      <BookingModal open={booking} onClose={closeBooking} />
+      <BookingModal open={booking} onClose={closeBooking} initialTour={singleTour?.title} departure={departure} />
       <Lightbox
+        items={photoItems}
         photoIndex={photo}
         onClose={closePhoto}
         prev={photoPrev}
