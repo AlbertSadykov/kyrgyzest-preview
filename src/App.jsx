@@ -221,7 +221,7 @@ function Header({ openBooking, homePath = "", alwaysSticky = false }) {
           aria-label="Kyrgyzest Tours home"
           onClick={() => setMobile(false)}
         >
-          <BrandLogo white />
+          <BrandLogo />
         </a>
         <nav className="desktop-nav" aria-label="Main navigation">
           {nav.map(([l, h]) => (
@@ -636,7 +636,7 @@ function Tours({ openBooking }) {
           {tours.map((tour) => (
             <SwiperSlide key={tour.id}>
               <a
-                href={tour.id === autumnTourId ? autumnTourUrl : tour.href}
+                href={tour.href}
                 target={tour.id === autumnTourId ? undefined : "_blank"}
                 rel={tour.id === autumnTourId ? undefined : "noopener noreferrer"}
                 className="tour-card"
@@ -755,7 +755,7 @@ function Destinations() {
               data-aos-delay={Math.min((i % 3) * 50, 100)}
               key={d.name}
               href={d.href}
-              target="_blank"
+              target={d.href === autumnTourUrl ? undefined : "_blank"}
               rel="noopener noreferrer"
               className={`dest-card dest-card-${i}`}
             >
@@ -1254,11 +1254,7 @@ function Reviews() {
                           </span>
                         </div>
                         <div className="review-person">
-                          <ImageWithFallback
-                            src={r.photo}
-                            className="review-person-photo"
-                            alt={`Photo from ${r.name}'s Kyrgyzest journey`}
-                          />
+                          <span className="review-person-photo" aria-hidden="true">{r.name[0]}</span>
                           <span className="review-person-copy">
                             <strong>{r.name}</strong>
                             <small>{r.place}</small>
@@ -1408,12 +1404,7 @@ function Reviews() {
           <header className="review-dialog-header">
             <div className="review-person">
               {selectedReview && (
-                <ImageWithFallback
-                  src={selectedReview.photo}
-                  className="review-person-photo"
-                  alt={`Photo from ${selectedReview.name}'s Kyrgyzest journey`}
-                  loading="eager"
-                />
+                <span className="review-person-photo" aria-hidden="true">{selectedReview.name[0]}</span>
               )}
               <div className="review-person-copy">
                 <span className="review-dialog-label">Kyrgyzest guest review</span>
@@ -1493,7 +1484,7 @@ const journalPosts = [
    
     title: "Kyrgyzest Grand Tour",
     desc: "Moderate walks, off-road rides and horseback riding, with stays in 4-star hotels, yurt camps and guesthouses.",
-    image: "https://kyrgyzest.com/wp-content/uploads/2025/12/photo_2026-08-26_14-46-29.jpg",
+    image: photos.grand,
     href: "https://kyrgyzest.com/tours/kyrgyzest-grand-tour/",
   },
 ];
@@ -2279,9 +2270,9 @@ function MinimalHomepage({ openBooking }) {
 function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
   const [activeDay, setActiveDay] = useState(0);
   const facts = [
-    ["time-line", "Duration", "7 days"],
-    ["walk-line", "Activity", "Moderate"],
-    ["hotel-bed-line", "Accommodation", "Hotels, guesthouses & yurts"],
+    ["autumn-tour/day-1-2.webp", "Duration", "7 days"],
+    ["gallery/IMG_1241.webp", "Activity", "Moderate"],
+    ["gallery/IMG_8458.webp", "Accommodation", "Hotels, guesthouses & yurts"],
   ];
 
   return (
@@ -2306,11 +2297,10 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
 
       <div className="max-container">
         <dl className="single-tour-facts" data-aos="fade-up">
-          {facts.map(([icon, label, detail]) => (
+          {facts.map(([photo, label, detail]) => (
             <div key={label}>
-              <I name={icon} />
               <dt>{label}</dt>
-              <dd>{detail}</dd>
+              <dd>{detail}<img src={asset(photo)} alt="" /></dd>
             </div>
           ))}
         </dl>
@@ -2458,17 +2448,102 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
   );
 }
 
+const homeTitle = document.title;
+
+function usePageNavigation() {
+  const [page, setPage] = useState(() => ({ search: location.search }));
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const navigate = (scrollY) => {
+      setLoading(true);
+      setPage({ search: location.search, hash: location.hash, scrollY });
+    };
+    const follow = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey ||
+          event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (!link || link.target || link.hasAttribute("download")) return;
+      const url = new URL(link.href);
+      if (url.origin !== location.origin || url.pathname !== import.meta.env.BASE_URL ||
+          url.search === location.search) return;
+      event.preventDefault();
+      history.replaceState({ ...history.state, scrollY: window.scrollY }, "");
+      history.pushState(null, "", url);
+      navigate();
+    };
+    const restore = (event) => {
+      if (location.search !== page.search) navigate(event.state?.scrollY);
+    };
+    document.addEventListener("click", follow);
+    window.addEventListener("popstate", restore);
+    return () => {
+      document.removeEventListener("click", follow);
+      window.removeEventListener("popstate", restore);
+    };
+  }, [page.search]);
+
+  useLayoutEffect(() => {
+    if (page.hash === undefined) return;
+    const target = document.getElementById(page.hash.slice(1));
+    const main = document.querySelector("main") || document.querySelector(".minimal-homepage");
+    if (main) {
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+    }
+    if (page.scrollY == null && target) target.scrollIntoView({ behavior: "instant" });
+    else window.scrollTo({ top: page.scrollY ?? 0, behavior: "instant" });
+
+    const media = (target || main)?.querySelector("img, video");
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setLoading(false);
+    };
+    const timeout = setTimeout(finish, 1800);
+    const minimum = setTimeout(() => {
+      if (!media || media.complete || media.readyState >= 2 || media.error) finish();
+      else {
+        media.addEventListener("load", finish);
+        media.addEventListener("loadeddata", finish);
+        media.addEventListener("error", finish);
+      }
+    }, 320);
+    return () => {
+      clearTimeout(timeout);
+      clearTimeout(minimum);
+      media?.removeEventListener("load", finish);
+      media?.removeEventListener("loadeddata", finish);
+      media?.removeEventListener("error", finish);
+    };
+  }, [page]);
+  return { search: page.search, loading };
+}
+
+function PageSkeleton() {
+  return (
+    <div className="page-skeleton" role="status" aria-label="Loading page">
+      <div className="max-container" aria-hidden="true">
+        <div className="skeleton-cover" />
+        <div className="skeleton-cards"><span /><span /><span /></div>
+      </div>
+    </div>
+  );
+}
+
 export default function App() {
   const [booking, setBooking] = useState(false),
     [departure, setDeparture] = useState(null),
     [photo, setPhoto] = useState(null),
     [photoItems, setPhotoItems] = useState(gallery),
     [showScrollTop, setShowScrollTop] = useState(false);
-  const params = new URLSearchParams(window.location.search);
+  const { search, loading } = usePageNavigation();
+  const params = new URLSearchParams(search);
   const singleTour = params.get("tour") === autumnTourId && tours.find((tour) => tour.id === autumnTourId);
   const minimal = !singleTour && params.get("v") === "2";
   useEffect(() => {
-    if (singleTour) document.title = `${singleTour.title} | Kyrgyzest Tours`;
+    document.title = singleTour ? `${singleTour.title} | Kyrgyzest Tours` : homeTitle;
   }, [singleTour]);
   useEffect(() => {
     AOS.init({
@@ -2480,6 +2555,9 @@ export default function App() {
       anchorPlacement: "top-bottom",
       throttleDelay: 32,
     });
+  }, []);
+  useEffect(() => {
+    AOS.refreshHard();
     const refresh = () => AOS.refresh();
     const main = document.querySelector("main");
     const observer = new ResizeObserver(refresh);
@@ -2489,7 +2567,7 @@ export default function App() {
       observer.disconnect();
       window.removeEventListener("load", refresh);
     };
-  }, []);
+  }, [search]);
   useEffect(() => {
     const updateScrollTopVisibility = () =>
       setShowScrollTop(window.scrollY > 420);
@@ -2524,6 +2602,7 @@ export default function App() {
     );
   return (
     <>
+      {loading && <><div className="page-progress" /><PageSkeleton /></>}
       {singleTour ? (
         <>
           <Header openBooking={openBooking} homePath={publicFile("")} alwaysSticky />

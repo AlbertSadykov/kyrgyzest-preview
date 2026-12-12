@@ -160,6 +160,51 @@ img {
 .site-header {
   z-index: 60;
 }
+.page-skeleton {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  padding-top: 94px;
+  overflow: hidden;
+  background: var(--surface-white);
+}
+.page-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 1000;
+  height: 3px;
+  background: var(--clay);
+  transform-origin: left;
+  animation: page-progress 1.8s cubic-bezier(.08,.8,.18,1) both;
+}
+.skeleton-cards {
+  display: flex;
+  gap: 18px;
+  justify-content: space-between;
+}
+.skeleton-cover { height: 54svh; margin-bottom: 24px; }
+.skeleton-cards span { flex: 1; height: 24svh; }
+.page-skeleton span, .skeleton-cover {
+  border-radius: 22px;
+  background: linear-gradient(105deg, var(--surface-sand) 30%, var(--surface-paper) 50%, var(--surface-sand) 70%);
+  background-size: 240% 100%;
+  animation: page-shimmer 1.3s linear infinite;
+}
+@keyframes page-progress {
+  from { transform: scaleX(.05); }
+  to { transform: scaleX(.98); }
+}
+@keyframes page-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@media (max-width: 760px) {
+  .skeleton-cards { flex-direction: column; }
+  .skeleton-cards span { flex: none; height: 17svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-progress, .page-skeleton * { animation: none !important; }
+}
 .header-inner {
   display: flex;
   justify-content: space-between;
@@ -1286,7 +1331,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
 .site-header::before{top:0;left:0;right:0}
 .site-header.is-scrolled{padding:10px 0 0}
 .site-header .header-logo{width:244px;height:60px;flex-shrink:0}
-.site-header .header-logo .brand-logo{object-fit:contain;transition:filter .35s}
+.site-header .header-logo .brand-logo{object-fit:contain}
 .site-header .desktop-nav{gap:clamp(13px,1.65vw,24px);margin-right:22px}
 .site-header .desktop-nav a{letter-spacing:.005em;transition:color .3s ease}
 .site-header .header-chat,.site-header .mobile-toggle{transition:background .3s ease}
@@ -1848,14 +1893,14 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
 .site-header.is-scrolled .header-inner::before {
   opacity: 1;
 }
-.site-header .header-logo .brand-logo {
-  filter: none !important;
-}
-.site-header .header-logo .brand-logo-white image {
+.site-header .header-logo {
+  -webkit-filter: brightness(0) invert(1);
+  filter: brightness(0) invert(1);
   transition: filter .3s ease;
 }
-.site-header.is-scrolled .header-logo .brand-logo-white image {
-  filter: brightness(1) invert(0);
+.site-header.is-scrolled .header-logo {
+  -webkit-filter: none;
+  filter: none;
 }
 .site-header .desktop-nav a {
   color: #fff;
@@ -1889,7 +1934,7 @@ html{scroll-padding-top:84px}body{background:var(--surface-white)}
   .site-header::before,
   .site-header .header-inner,
   .site-header .header-inner::before,
-  .site-header .header-inner :is(.header-chat, .mobile-toggle, .desktop-nav a, .brand-logo-white image) {
+  .site-header .header-inner :is(.header-chat, .mobile-toggle, .desktop-nav a, .header-logo) {
     transition: none;
   }
 }
@@ -2773,10 +2818,7 @@ html,body,button,input,textarea,select { font-family: var(--body); }
   overflow: hidden;
   border: 2px solid #f3e5d9;
   border-radius: 50%;
-  object-fit: cover;
-  object-position: center;
-}
-.review-person-photo.image-fallback {
+  font: 600 21px var(--heading);
   display: grid;
   place-items: center;
   background: var(--surface-rose);
@@ -3880,30 +3922,46 @@ html:has(:is(.review-dialog, .booking-modal, .lightbox)[open]) {
 .single-tour-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 24px 0 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface-paper);
+  gap: clamp(12px, 1.4vw, 22px);
+  margin: 28px 0 0;
 }
 .single-tour-facts > div {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  column-gap: 10px;
-  padding: clamp(12px, 2vw, 25px);
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+  container-type: inline-size;
+  isolation: isolate;
+  aspect-ratio: 5 / 3;
+  min-height: 170px;
+  padding: clamp(15px, 1.65vw, 26px);
+  border-radius: clamp(18px, 1.65vw, 26px);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface-rose) 50%, var(--surface-white));
 }
-.single-tour-facts > div + div { border-left: 1px solid var(--line); }
-.single-tour-facts i { color: var(--action); }
+.single-tour-facts > div:nth-child(2) {
+  background: color-mix(in srgb, var(--surface-sand) 65%, var(--surface-white));
+}
+.single-tour-facts > div:last-child {
+  background: var(--surface-paper);
+}
 .single-tour-facts dt {
-  color: var(--muted);
-  font-size: 12px;
+  font: 600 clamp(17px, 6.6cqi, 28px) / 1.15 var(--heading);
 }
 .single-tour-facts dd {
-  grid-column: 2;
-  margin: 3px 0 0;
-  font-family: var(--heading);
-  font-size: clamp(13px, 1.5vw, 17px);
-  font-weight: 700;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(13px, 3.8cqi, 16px);
+  line-height: 1.45;
+}
+.single-tour-facts img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: linear-gradient(175deg, transparent 24%, #0002 36%, #000 72%);
+  pointer-events: none;
 }
 .single-tour .section-title {
   margin-top: 8px;
@@ -3953,6 +4011,7 @@ html:has(:is(.review-dialog, .booking-modal, .lightbox)[open]) {
 }
 .single-tour-date-range {
   display: flex;
+  color:#000 !important;
   align-items: center;
   gap: .12em;
   font-family: var(--heading);
@@ -4276,14 +4335,13 @@ html:has(:is(.review-dialog, .booking-modal, .lightbox)[open]) {
   .single-tour-actions { margin-top: 14px; }
   .single-tour-actions > .ui-button { min-height: 48px; }
   .single-tour-facts {
+    grid-template-columns: 1fr;
+    gap: 8px;
     margin-top: 17px;
   }
   .single-tour-facts > div {
-    grid-template-columns: 1fr;
-    gap: 3px;
-    padding: 10px 9px;
+    aspect-ratio: 2 / 1;
   }
-  .single-tour-facts dd { grid-column: auto; }
   .single-tour-departures {
     grid-template-columns: 1fr;
     margin: 34px 0 43px;
