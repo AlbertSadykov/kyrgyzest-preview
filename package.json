@@ -4,6 +4,7 @@
   "version": "10.0.0",
   "type": "module",
   "scripts": {
+    "reviews:import": "node tools/import-reviews.mjs",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0"

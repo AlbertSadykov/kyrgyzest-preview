@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Kyrgyzest Tours</title>
+<style>
+[hidden]{display:none}
+body{width:370px;margin:0;padding:16px;background:#faf5ee;color:#392820;font:13px/1.45 system-ui}
+h1{font-size:20px;margin:0}button,a{display:block;padding:10px 16px;border:0;border-radius:24px;background:#934b32;color:white;font:inherit;text-decoration:none;cursor:pointer}
+a{background:none;color:#934b32;text-decoration:underline;padding-left:0}
+li{background:white;border:1px solid #e6dbd1;border-radius:16px;margin-bottom:10px;padding:12px;overflow-wrap:anywhere}
+ol{max-height:310px;overflow:auto;padding:0;list-style:none}
+header{display:flex;align-items:center;gap:10px}
+.avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;object-fit:cover;background:#f2e1d7;color:#934b32;font-weight:700}
+.photos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px}
+.photos:empty{display:none}
+li p{margin:9px 0;max-height:76px;overflow:auto}
+#status{font-weight:600}button{width:100%}
+</style>
+<h1>Kyrgyzest Tours</h1>
+<a href="https://www.google.com/maps?cid=10562401014678227842" target="_blank" rel="noopener">Открыть компанию в Google Maps ↗</a>
+<p>Прокрутите список отзывов в Картах до конца и откройте расширение. Оригиналы и длинные тексты раскроются автоматически.</p>
+<p id="status" role="status">Проверяем открытую вкладку…</p>
+<ol></ol>
+<button hidden>Сохранить JSON</button>
+<script src="popup.js" type="module"></script>
+</html>

@@ -1131,30 +1131,18 @@ function Gallery({ openPhoto, photoOpen }) {
   );
 }
 // External providers retain their own public review records. No made-up Google rating or reviews.
+const GoogleReviews = React.lazy(() => import("./GoogleReviews"));
 const GOOGLE_REVIEWS_URL =
   "https://www.google.com/search?q=Kyrgyzest+Tours+Bishkek+reviews#lrd=0x605528f46be010d9:0x92952fc2c71f0b82,1,,,";
-const TRIPADVISOR_REVIEWS_URL =
-  "https://www.tripadvisor.co.uk/Attraction_Review-g293948-d34449965-Reviews-Kyrgyzest_Tours-Bishkek.html";
 const reviewPlatforms = [
   { id: "site", label: "Guest stories", count: "09" },
   { id: "google", label: "Google Reviews" },
-  { id: "tripadvisor", label: "Tripadvisor" },
 ];
 function ReviewBrand({ platform }) {
   if (platform === "google")
     return (
       <span className="review-brand review-brand-google">
         <img src={publicFile("brands/google-g.svg")} alt="" loading="lazy" />
-      </span>
-    );
-  if (platform === "tripadvisor")
-    return (
-      <span className="review-brand review-brand-trip">
-        <img
-          src={publicFile("brands/tripadvisor-owl.svg")}
-          alt=""
-          loading="lazy"
-        />
       </span>
     );
   return (
@@ -1170,9 +1158,124 @@ function reviewExcerpt(text, maxLength = 180) {
   return `${excerpt.slice(0, excerpt.lastIndexOf(" ")).trimEnd()}…`;
 }
 
-function Reviews() {
-  const [active, setActive] = useState("site");
+function ReviewAvatar({ review }) {
+  return review.avatar
+    ? <img className="review-person-photo" src={asset("review-photos/" + review.avatar)} alt="" loading="lazy" />
+    : <span className="review-person-photo" aria-hidden="true">{review.name[0]}</span>;
+}
+
+function ReviewStars({ rating }) {
+  return <span className="review-stars" aria-label={rating + " out of 5 stars"}>{"\u2605".repeat(rating)}</span>;
+}
+
+function ReviewPhotos({ review, onOpenPhotos }) {
+  if (!review.photos?.length) return null;
+  const images = review.photos.map((file, i) => {
+    const src = asset("review-photos/" + file);
+    return { src, thumbnail: src, label: "Photo " + (i + 1) + " by " + review.name };
+  });
+  return (
+    <div className="google-photos">
+      {images.map((photo, i) => (
+        <button type="button" key={photo.src} onClick={() => onOpenPhotos(images, i)}>
+          <img loading="lazy" src={photo.src} alt={photo.label} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ReviewCarousel({ entries, onRead, google = false, actions, onOpenPhotos }) {
   const [instance, setInstance] = useState(null);
+  const [edges, setEdges] = useState({ first: true, last: false });
+  const updateEdges = (swiper) => {
+    setEdges({ first: swiper.isBeginning, last: swiper.isEnd });
+  };
+  return (
+    <div className={google ? "reviews-v10 google-carousel" : "reviews-v10"} data-aos={google ? undefined : "fade-up"}>
+      <div className="reviews-v10-intro">
+        {actions}
+
+        <div className="review-nav carousel-arrows">
+          <button
+            type="button"
+            disabled={edges.first}
+            onClick={() => instance?.slidePrev()}
+            aria-label={google ? "Previous Google review" : "Previous guest story"}
+          >
+            <I name="arrow-left-line" />
+          </button>
+          <button
+            type="button"
+            disabled={edges.last}
+            onClick={() => instance?.slideNext()}
+            aria-label={google ? "Next Google review" : "Next guest story"}
+          >
+            <I name="arrow-right-line" />
+          </button>
+        </div>
+      </div>
+      <div className="review-carousel-viewport">
+        <Swiper
+          onProgress={updateEdges}
+          onSwiper={setInstance}
+          className="reviews-swiper reviews-swiper-v10"
+          spaceBetween={22}
+          slidesPerView={1.08}
+          speed={650}
+          grabCursor
+          watchOverflow
+          breakpoints={{
+            640: { slidesPerView: 1.55, spaceBetween: 22 },
+            950: { slidesPerView: 2.6, spaceBetween: 24 },
+            1140: { slidesPerView: 3.5, spaceBetween: 24 },
+            1280: { slidesPerView: 4.2, spaceBetween: 22 },
+          }}
+        >
+          {entries.map((r, i) => (
+            <SwiperSlide key={r.id || r.name}>
+              <article className="review-card">
+                <div className="review-card-top">
+                  <span className="review-quote">
+                    {google ? <ReviewBrand platform="google" /> : <I name="double-quotes-l" />}
+                  </span>
+                  <span className="review-counter">
+                    {String(i + 1).padStart(2, "0")} / {String(entries.length).padStart(2, "0")}
+                  </span>
+                </div>
+                <div className="review-person">
+                  <ReviewAvatar review={r} />
+                  <span className="review-person-copy">
+                    <strong>{r.name}</strong>
+                    {google ? <ReviewStars rating={r.rating} /> : <small>{r.place}</small>}
+                  </span>
+                </div>
+                {!google && <span className="review-topic">KYRGYZEST GUEST REVIEW</span>}
+                <div className="review-preview">
+                  <span dir="auto">{reviewExcerpt(r.text)}</span>
+                </div>
+                {google && <ReviewPhotos review={r} onOpenPhotos={onOpenPhotos} />}
+                <button
+                  type="button"
+                  className="review-expand-button"
+                  aria-haspopup="dialog"
+                  aria-controls="review-dialog"
+                  onClick={() => onRead(r)}
+                >
+                  Read full review <I name="arrow-right-line" />
+                </button>
+                {!google && <div className="review-source" />}
+              </article>
+            </SwiperSlide>
+          ))}
+        </Swiper>
+      </div>
+    </div>
+  );
+}
+
+function Reviews({ onOpenPhotos }) {
+  const [active, setActive] = useState("site");
   const [selectedReview, setSelectedReview] = useState(null);
   const reviewDialog = useRef(null);
   useEffect(() => {
@@ -1211,9 +1314,17 @@ function Reviews() {
               <br />
               <em>Stories shared.</em>
             </h2>
-            
           </div>
-          
+          <div className="review-sources" role="tablist" aria-label="Review source">
+            {reviewPlatforms.map(({ id, label }, index) => (
+              <button type="button" role="tab" key={id} id={"review-tab-" + id}
+                aria-controls="review-active-panel" aria-selected={active === id}
+                tabIndex={active === id ? 0 : -1}
+                onClick={() => setActive(id)} onKeyDown={event => handleTabs(event, index)}>
+                <ReviewBrand platform={id} />{label}
+              </button>
+            ))}
+          </div>
         </div>
      
         <div
@@ -1223,190 +1334,13 @@ function Reviews() {
           className="review-tab-panel"
           key={active}
         >
-          {active === "site" && (
-            <div className="reviews-v10" data-aos="fade-up">
-              <div className="reviews-v10-intro">
-              
-                <div className="review-nav carousel-arrows">
-                  <button
-                    type="button"
-                    onClick={() => instance?.slidePrev()}
-                    aria-label="Previous guest story"
-                  >
-                    <I name="arrow-left-line" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => instance?.slideNext()}
-                    aria-label="Next guest story"
-                  >
-                    <I name="arrow-right-line" />
-                  </button>
-                </div>
-              </div>
-              <div className="review-carousel-viewport">
-                <Swiper
-                  key="kyrgyzest-stories"
-                  onSwiper={setInstance}
-                  className="reviews-swiper reviews-swiper-v10"
-                  spaceBetween={22}
-                  slidesPerView={1.08}
-                  speed={650}
-                  grabCursor
-                  watchOverflow
-                  breakpoints={{
-                    640: { slidesPerView: 1.55, spaceBetween: 22 },
-                    950: { slidesPerView: 2.6, spaceBetween: 24 },
-                    1140: { slidesPerView: 3.5, spaceBetween: 24 },
-                    1280: { slidesPerView: 4.2, spaceBetween: 22 },
-                  }}
-                >
-                  {reviews.map((r, i) => (
-                    <SwiperSlide key={r.name}>
-                      <article className="review-card">
-                        <div className="review-card-top">
-                          <span className="review-quote">
-                            <I name="double-quotes-l" />
-                          </span>
-                          <span className="review-counter">
-                            {String(i + 1).padStart(2, "0")} / 09
-                          </span>
-                        </div>
-                        <div className="review-person">
-                          <span className="review-person-photo" aria-hidden="true">{r.name[0]}</span>
-                          <span className="review-person-copy">
-                            <strong>{r.name}</strong>
-                            <small>{r.place}</small>
-                          </span>
-                        </div>
-                        <span className="review-topic">
-                          KYRGYZEST GUEST REVIEW
-                        </span>
-                        <div className="review-preview">
-                          <span>{reviewExcerpt(r.text)}</span>
-                        </div>
-                        <button
-                          type="button"
-                          className="review-expand-button"
-                          aria-haspopup="dialog"
-                          aria-controls="review-dialog"
-                          onClick={() => setSelectedReview({ ...r })}
-                        >
-                          Read full review <I name="arrow-right-line" />
-                        </button>
-                        <div className="review-source">
-                     
-                        </div>
-                      </article>
-                    </SwiperSlide>
-                  ))}
-                </Swiper>
-              </div>
-            </div>
-          )}
-          {active === "google" && (
-            <div className="review-external-layout">
-              <div className="review-external-intro">
-                <span className="review-panel-kicker">INDEPENDENT REVIEWS</span>
-                <div className="review-external-heading">
-                  <ReviewBrand platform="google" />
-                  <h3>
-                    See what travellers
-                    <br />
-                    <em>say on Google.</em>
-                  </h3>
-                </div>
-                <p>
-                  Read the most current reviews, ratings and traveller photos
-                  directly in Google's business listing.
-                </p>
-                <a
-                  className="review-source-cta"
-                  href={GOOGLE_REVIEWS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Explore Google Reviews <I name="arrow-right-up-line" />
-                </a>
-              </div>
-              <div className="review-google-card">
-                <div className="review-google-card-head">
-                  <ReviewBrand platform="google" />
-                  <span>
-                    GOOGLE REVIEWS <I name="external-link-line" />
-                  </span>
-                </div>
-                <div className="review-google-big">
-                  Guest feedback,
-                  <br />
-                  <em>straight from the source.</em>
-                </div>
-                <p>
-                  Explore the latest guest feedback, ratings and traveller
-                  photos on Google.
-                </p>
-                <a
-                  href={GOOGLE_REVIEWS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="review-external-bottom"
-                >
-                  Open business reviews <I name="arrow-right-up-line" />
-                </a>
-              </div>
-            </div>
-          )}
-          {active === "tripadvisor" && (
-            <div className="review-external-layout review-trip-layout">
-              <div className="review-external-intro">
-                <span className="review-panel-kicker">
-                  TRIPADVISOR COMMUNITY
-                </span>
-                <div className="review-external-heading">
-                  <ReviewBrand platform="tripadvisor" />
-                  <h3>
-                    Hear from guests
-                    <br />
-                    <em>on Tripadvisor.</em>
-                  </h3>
-                </div>
-                <p>
-                  Read travellers' experiences on the original Tripadvisor
-                  listing, with author names, publication dates and up-to-date
-                  ratings.
-                </p>
-                <a
-                  className="review-source-cta"
-                  href={TRIPADVISOR_REVIEWS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Explore Tripadvisor reviews <I name="arrow-right-up-line" />
-                </a>
-              </div>
-              <div className="review-provider-card review-provider-trip">
-                <div className="review-provider-heading">
-                  <ReviewBrand platform="tripadvisor" />
-                  <span>TRIPADVISOR REVIEWS</span>
-                </div>
-                <h4>
-                  Real reviews.
-                  <br />
-                  Directly from travellers.
-                </h4>
-                <p>
-                  Explore the latest guest reviews and traveller photos on the
-                  Kyrgyzest Tripadvisor listing.
-                </p>
-                <a
-                  href={TRIPADVISOR_REVIEWS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open the verified listing <I name="arrow-right-up-line" />
-                </a>
-              </div>
-            </div>
+          {active === "site" ? (
+            <ReviewCarousel entries={reviews} onRead={setSelectedReview} />
+          ) : (
+            <React.Suspense fallback={<p role="status">Loading reviews...</p>}>
+              <GoogleReviews Carousel={ReviewCarousel} listing={GOOGLE_REVIEWS_URL}
+                onRead={setSelectedReview} onOpenPhotos={onOpenPhotos} />
+            </React.Suspense>
           )}
         </div>
       </div>
@@ -1423,12 +1357,12 @@ function Reviews() {
           <header className="review-dialog-header">
             <div className="review-person">
               {selectedReview && (
-                <span className="review-person-photo" aria-hidden="true">{selectedReview.name[0]}</span>
+                <ReviewAvatar review={selectedReview} />
               )}
               <div className="review-person-copy">
-                <span className="review-dialog-label">Kyrgyzest guest review</span>
+                <span className="review-dialog-label">{selectedReview?.rating ? "Google Reviews" : "Kyrgyzest guest review"}</span>
                 <h3 id="review-dialog-title">{selectedReview?.name}</h3>
-                <p>{selectedReview?.place}</p>
+                {selectedReview?.rating ? <ReviewStars rating={selectedReview.rating} /> : <p>{selectedReview?.place}</p>}
               </div>
             </div>
             <button
@@ -1440,15 +1374,28 @@ function Reviews() {
               <I name="close-line" />
             </button>
           </header>
-          <blockquote className="review-dialog-quote" tabIndex={0}>
+          <blockquote dir="auto" className="review-dialog-quote" tabIndex={0}>
             {selectedReview?.text}
           </blockquote>
+          {selectedReview?.photos && <ReviewPhotos review={selectedReview} onOpenPhotos={onOpenPhotos} />}
         </div>
       </dialog>
     </section>
   );
 }
-function Story() {
+const storyPhotos = [
+  ["IMG_9358", "Working at a sewing machine among colourful Kyrgyz textiles", "68%"],
+  ["IMG_9364", "Examining a white headdress in a Kyrgyz craft workshop", "34%"],
+].map(([file, label, position]) => ({
+  src: asset(`gallery/about/${file}.webp`),
+  thumbnail: asset(`gallery/about/${file}-small.webp`),
+  label,
+  position,
+}));
+
+function Story({ onOpenPhotos }) {
+  const slider = useRef(null);
+  const [current, setCurrent] = useState(0);
   return (
     <section className="section story-section" id="story">
       <div className="max-container story-grid">
@@ -1483,11 +1430,33 @@ function Story() {
           data-aos="fade-up"
           data-aos-delay="100"
         >
-          <ImageWithFallback
-            src={asset("jamilia-story.webp")}
-            alt="A guest beside a yurt in the Kyrgyz mountains"
-            className="story-img"
-          />
+          <Swiper
+            className="story-slides"
+            aria-label="Inside a Kyrgyz craft workshop"
+            onSwiper={swiper => { slider.current = swiper; }}
+            onSlideChange={swiper => setCurrent(swiper.activeIndex)}
+            speed={450}
+          >
+            {storyPhotos.map((photo, index) => (
+              <SwiperSlide key={photo.src}>
+                <button type="button" className="story-open" tabIndex={index === current ? 0 : -1}
+                  onClick={() => onOpenPhotos(storyPhotos, index)}
+                  aria-label={`Enlarge photo: ${photo.label}`}>
+                  <img className="story-img" loading="lazy" alt={photo.label}
+                    src={photo.src} srcSet={`${photo.thumbnail} 648w, ${photo.src} 1206w`}
+                    sizes="(max-width: 700px) 94vw, (max-width: 1000px) 640px, min(46vw, 624px)"
+                    style={{ objectPosition: "center " + photo.position }} />
+                </button>
+              </SwiperSlide>
+            ))}
+          </Swiper>
+          <div className="story-controls">
+            <button type="button" aria-label="Previous photo" disabled={current === 0}
+              onClick={() => slider.current?.slidePrev()}><I name="arrow-left-line" /></button>
+            <span aria-live="polite">{String(current + 1).padStart(2, "0")} / {String(storyPhotos.length).padStart(2, "0")}</span>
+            <button type="button" aria-label="Next photo" disabled={current === storyPhotos.length - 1}
+              onClick={() => slider.current?.slideNext()}><I name="arrow-right-line" /></button>
+          </div>
           <div className="story-badge">
             ROOTED IN KYRGYZSTAN <I name="heart-line" />
           </div>
@@ -2651,9 +2620,9 @@ export default function App() {
             <Tours openBooking={openBooking} />
             <Why />
             <Destinations />
-            <Gallery openPhoto={setPhoto} photoOpen={photo !== null} />
-            <Reviews />
-            <Story />
+            <Gallery openPhoto={index => openTourPhotos(gallery, index)} photoOpen={photo !== null} />
+            <Reviews onOpenPhotos={openTourPhotos} />
+            <Story onOpenPhotos={openTourPhotos} />
             <Blog />
             <Faq />
           </main>
