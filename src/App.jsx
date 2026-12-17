@@ -1,3 +1,4 @@
+import { BookingInfo, InfoLinks, CardBrands, pages, rate } from "./BookingInfo";
 import React, {
   useCallback,
   useEffect,
@@ -302,8 +303,17 @@ function Header({ openBooking, homePath = "", alwaysSticky = false }) {
     </header>
   );
 }
+const heroMuteKey = "kyrgyzest.hero.muted";
+function readHeroMute() {
+  try {
+    return sessionStorage.getItem(heroMuteKey) === "true";
+  } catch {
+    return false;
+  }
+}
+
 function VideoHero() {
-  const [muted, setMuted] = useState(false),
+  const [muted, setMuted] = useState(readHeroMute),
     [playing, setPlaying] = useState(false),
     [unavailable, setUnavailable] = useState(false),
     [fullscreen, setFullscreen] = useState(false),
@@ -401,12 +411,21 @@ function VideoHero() {
       video.removeEventListener("webkitendfullscreen", onWebkitEndFullscreen);
     };
   }, []);
+  const rememberSound = (isMuted) => {
+    soundRequestedRef.current = !isMuted;
+    setMuted(isMuted);
+    try {
+      sessionStorage.setItem(heroMuteKey, String(isMuted));
+    } catch {
+      // Playback still works when browser storage is disabled.
+    }
+  };
   const toggleSound = () => {
     const video = playerRef.current;
     if (!video) return;
     video.muted = !muted;
-    soundRequestedRef.current = !video.muted;
-    setMuted(video.muted);
+    if (!video.muted && video.volume === 0) video.volume = 1;
+    rememberSound(video.muted);
     if (!video.muted && video.paused) {
       video.play().catch(() => {
         video.muted = true;
@@ -432,10 +451,6 @@ function VideoHero() {
         await document.exitFullscreen();
         return;
       }
-      soundRequestedRef.current = true;
-      video.muted = false;
-      video.volume = 1;
-      setMuted(false);
       let fullscreenRequest;
       if (typeof video.requestFullscreen === "function") {
         fullscreenRequest = video.requestFullscreen();
@@ -448,8 +463,8 @@ function VideoHero() {
       const playbackRequest = video.play();
       await Promise.all([fullscreenRequest, playbackRequest]);
     } catch (error) {
-      console.error("Could not open the hero video with sound in full screen.", error);
-      setFullscreenError("Could not open the video with sound. Please try again.");
+      console.error("Could not open the hero video in full screen.", error);
+      setFullscreenError("Could not open the video in full screen. Please try again.");
     }
   };
   return (
@@ -474,6 +489,9 @@ function VideoHero() {
           loop
           playsInline
           controls={fullscreen}
+          onVolumeChange={({ currentTarget }) => {
+            if (fullscreen) rememberSound(currentTarget.muted || currentTarget.volume === 0);
+          }}
           preload="auto"
           aria-label="Kyrgyzest travel film"
           onPlay={() => setPlaying(true)}
@@ -647,6 +665,7 @@ function Tours({ openBooking }) {
                     className="tour-image"
                     alt={tour.title}
                   />
+                  {rate(tour.id)}
                 </div>
                 <div className="tour-info">
                   <div className="tour-meta">
@@ -1763,6 +1782,7 @@ function Footer({ homePath = "" }) {
             </div>
           </div>
         </div>
+        <InfoLinks />
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} KYRGYZEST TOURS · ALL RIGHTS RESERVED.
@@ -1774,20 +1794,7 @@ function Footer({ homePath = "" }) {
             <span className="footer-payments-note">
               ONLINE PAYMENTS · COMING SOON
             </span>
-            <span className="payment-brand">
-              <img
-                alt="Visa"
-                loading="lazy"
-                src="https://commons.wikimedia.org/wiki/Special:FilePath/Visa_Inc._logo_%282021%E2%80%93present%29.svg"
-              />
-            </span>
-            <span className="payment-brand">
-              <img
-                alt="Mastercard"
-                loading="lazy"
-                src="https://commons.wikimedia.org/wiki/Special:FilePath/Mastercard_2019_logo.svg"
-              />
-            </span>
+            <CardBrands />
           </div>
         </div>
       </div>
@@ -1820,7 +1827,7 @@ function BookingModal({ open, onClose, initialTour = "", departure }) {
     }
     setError("");
     const message = [
-      `Hello Kyrgyzest! I would like to plan a trip.`,
+      `Hello Kyrgyzest! Please confirm availability, the total in KGS and cancellation terms. Please send a payment link only after we agree on the quote.`,
       `Name: ${state.name}`,
       `Email: ${state.email}`,
       `Tour: ${(departure ? initialTour : state.tour) || "Please advise"}`,
@@ -1924,6 +1931,11 @@ function BookingModal({ open, onClose, initialTour = "", departure }) {
               onChange={change}
             />
           </label>
+        </div>
+        <div className="quote-review">
+          <strong>{rate(tours.find(t => t.title === (departure ? initialTour : state.tour))?.id, Number(state.guests))}</strong>
+          <a target="_blank" rel="noopener noreferrer" href={publicFile("?info=payment")}>Payment & booking terms &nearr;</a>
+          <label><input type="checkbox" required /> I agree to share my enquiry via WhatsApp as described in the <a target="_blank" rel="noopener noreferrer" href={publicFile("?info=privacy")}>privacy policy</a>.</label>
         </div>
         {error && (
           <p className="form-error" role="alert">
@@ -2256,6 +2268,7 @@ function MinimalHomepage({ openBooking }) {
       </main>
 
       <footer className="minimal-footer">
+        <InfoLinks />
         <a href="#minimal-home" aria-label="Back to top">
           <BrandLogo white />
         </a>
@@ -2267,6 +2280,37 @@ function MinimalHomepage({ openBooking }) {
     </div>
   );
 }
+function TourContact({ tour }) {
+  return (
+    <section className="single-tour-contact" aria-labelledby="tour-contact" data-aos={tour ? "fade-up" : undefined}>
+      <ImageWithFallback src={asset("gallery/sections/tour-contact.webp")} alt="" />
+      <div className="single-tour-contact-content">
+        <h2 id="tour-contact">{tour ? "Questions about this tour?" : "Talk to our team"}</h2>
+        <a
+          href={tour ? `${socials.whatsapp}?text=${encodeURIComponent(`Hello Kyrgyzest! I have a question about the ${tour.title}.`)}` : socials.whatsapp}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span className="single-tour-contact-icon"><I name="whatsapp-line" /></span>
+          <span className="single-tour-contact-label">
+            <strong>WhatsApp</strong>
+            <span>+996 551 057 666</span>
+          </span>
+          <I name="arrow-right-up-line" />
+        </a>
+        <a href={tour ? `mailto:kyrgyzest.tour@gmail.com?subject=${encodeURIComponent(tour.title)}` : "mailto:kyrgyzest.tour@gmail.com"}>
+          <span className="single-tour-contact-icon"><I name="mail-line" /></span>
+          <span className="single-tour-contact-label">
+            <strong>Email</strong>
+            <span>kyrgyzest.tour@gmail.com</span>
+          </span>
+          <I name="arrow-right-up-line" />
+        </a>
+      </div>
+    </section>
+  );
+}
+
 function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
   const [activeDay, setActiveDay] = useState(0);
   const facts = [
@@ -2392,38 +2436,14 @@ function AutumnTourPage({ tour, openBooking, onDeparture, onOpenPhotos }) {
           <aside className="single-tour-sidebar" aria-label="Booking and tour contacts">
             <section className="single-tour-booking" aria-labelledby="tour-booking" data-aos="fade-up">
               <h2 id="tour-booking">Plan your autumn trip</h2>
+              <a className="tour-rate" href={publicFile("?info=payment")}>{rate(tour.id)}Payment details &rarr;</a>
               <ol className="single-tour-booking-steps">
                 <li><I name="calendar-line" /><div><strong>Check availability</strong><span>Send us your preferred departure and group size.</span></div></li>
                 <li><I name="bank-card-line" /><div><strong>Confirm your reservation</strong><span>We’ll confirm the rate and send deposit and payment details.</span></div></li>
               </ol>
               <Button onClick={openBooking} icon="arrow-right-up-line">Ask about this tour</Button>
             </section>
-            <section className="single-tour-contact" aria-labelledby="tour-contact" data-aos="fade-up">
-              <ImageWithFallback src={asset("gallery/sections/tour-contact.webp")} alt="" />
-              <div className="single-tour-contact-content">
-                <h2 id="tour-contact">Questions about this tour?</h2>
-                <a
-                  href={`${socials.whatsapp}?text=${encodeURIComponent(`Hello Kyrgyzest! I have a question about the ${tour.title}.`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <span className="single-tour-contact-icon"><I name="whatsapp-line" /></span>
-                  <span className="single-tour-contact-label">
-                    <strong>WhatsApp</strong>
-                    <span>+996 551 057 666</span>
-                  </span>
-                  <I name="arrow-right-up-line" />
-                </a>
-                <a href={`mailto:kyrgyzest.tour@gmail.com?subject=${encodeURIComponent(tour.title)}`}>
-                  <span className="single-tour-contact-icon"><I name="mail-line" /></span>
-                  <span className="single-tour-contact-label">
-                    <strong>Email</strong>
-                    <span>kyrgyzest.tour@gmail.com</span>
-                  </span>
-                  <I name="arrow-right-up-line" />
-                </a>
-              </div>
-            </section>
+            <TourContact tour={tour} />
           </aside>
         </div>
 
@@ -2541,10 +2561,11 @@ export default function App() {
   const { search, loading } = usePageNavigation();
   const params = new URLSearchParams(search);
   const singleTour = params.get("tour") === autumnTourId && tours.find((tour) => tour.id === autumnTourId);
-  const minimal = !singleTour && params.get("v") === "2";
+  const info = pages.has(params.get("info")) ? params.get("info") : null;
+  const minimal = !info && !singleTour && params.get("v") === "2";
   useEffect(() => {
-    document.title = singleTour ? `${singleTour.title} | Kyrgyzest Tours` : homeTitle;
-  }, [singleTour]);
+    document.title = info ? pages.get(info) + " | Kyrgyzest Tours" : singleTour ? `${singleTour.title} | Kyrgyzest Tours` : homeTitle;
+  }, [singleTour, info]);
   useEffect(() => {
     AOS.init({
       duration: 750,
@@ -2603,7 +2624,18 @@ export default function App() {
   return (
     <>
       {loading && <><div className="page-progress" /><PageSkeleton /></>}
-      {singleTour ? (
+      {info ? (
+        <>
+          <Header openBooking={openBooking} homePath={publicFile("")} alwaysSticky />
+          <BookingInfo
+            page={info}
+            quoteButton={<Button onClick={openBooking}>Request a quote</Button>}
+          >
+            <TourContact />
+          </BookingInfo>
+          <Footer homePath={publicFile("")} />
+        </>
+      ) : singleTour ? (
         <>
           <Header openBooking={openBooking} homePath={publicFile("")} alwaysSticky />
           <AutumnTourPage tour={singleTour} openBooking={openBooking} onDeparture={openDeparture} onOpenPhotos={openTourPhotos} />
@@ -2638,7 +2670,7 @@ export default function App() {
           <I name="arrow-up-line" />
         </button>
       )}
-      <BookingModal open={booking} onClose={closeBooking} initialTour={singleTour?.title} departure={departure} />
+      <BookingModal key={search} open={booking} onClose={closeBooking} initialTour={singleTour?.title} departure={departure} />
       <Lightbox
         items={photoItems}
         photoIndex={photo}
